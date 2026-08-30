@@ -11,6 +11,8 @@ def test_base_config_contains_approved_foundation_values() -> None:
     assert REQUIRED_ROOT_SECTIONS.issubset(config)
     assert config["data"]["dataset_id"] == "jsdnrs/ICDAR2019-SROIE"
     assert len(config["data"]["dataset_revision"]) == 40
+    assert config["data"]["raw_root"] == "data/raw/sroie"
+    assert config["data"]["manifest_filename"] == "manifest.json"
     assert config["model"]["model_id"] == "microsoft/layoutlmv3-base"
     assert config["model"]["max_length"] == 512
     assert config["model"]["overflow"]["enabled"] is True

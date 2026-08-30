@@ -4,9 +4,9 @@ InvoiceAI is a document information extraction project targeting SROIE Task 3.
 It will fine-tune `microsoft/layoutlmv3-base` to extract company, address, date,
 and total values from receipt images using text, layout, and visual features.
 
-The project is currently at **Milestone 1: project foundation**. Dataset
-preparation, model integration, training, evaluation, and inference are not yet
-implemented.
+The project is currently at **Milestone 2: reproducible dataset acquisition and
+validation**. OCR alignment, model integration, training, evaluation, and
+inference are not yet implemented.
 
 ## Approved baseline
 
@@ -29,7 +29,7 @@ The pinned source revisions and full baseline values live in
 configs/             Versioned project and experiment configuration
 docs/                Architecture and development documentation
 requirements/        Environment installation entry points
-src/invoice_ai/      Importable application package
+src/invoice_ai/      Importable application and data-acquisition package
 tests/               CPU-only unit and integration tests
 ```
 
@@ -53,21 +53,24 @@ The current Colab foundation can be installed with:
 python -m pip install -r requirements/colab.txt
 ```
 
-Machine-learning dependencies will be added and locked when model integration
-begins. Keeping them out of Milestone 1 avoids claiming an untested Colab stack.
+Model-training dependencies will be added and locked when model integration
+begins. Milestone 2 includes only the Hugging Face dataset client needed for
+acquisition.
 
 ## Commands
 
 ```bash
 invoice-ai --help
 invoice-ai --version
+invoice-ai data acquire --config configs/base.yaml --dry-run
 python -m invoice_ai --help
 python -m pytest
 python -m ruff check .
 ```
 
-The CLI intentionally exposes only help and version at this milestone. Dataset,
-training, evaluation, and prediction commands will be introduced with their
+Remove `--dry-run` to download the pinned dataset revision, validate every
+record, inventory the actual splits, and write an ignored provenance manifest.
+Training, evaluation, and prediction commands will be introduced with their
 corresponding implementation milestones.
 
 ## Data and artifacts
@@ -81,3 +84,5 @@ contains explicit exclusions for these categories.
 - [`docs/architecture.md`](docs/architecture.md) defines component boundaries.
 - [`docs/development.md`](docs/development.md) defines local and Colab-oriented
   development practices.
+- [`docs/data.md`](docs/data.md) defines acquisition, validation, provenance, and
+  local data handling.

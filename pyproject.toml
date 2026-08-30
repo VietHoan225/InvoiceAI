@@ -9,6 +9,7 @@ description = "LayoutLMv3-based key information extraction for SROIE receipts"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "datasets[vision]>=5.0.1,<6.0",
     "PyYAML>=6.0.1,<7.0",
 ]
 

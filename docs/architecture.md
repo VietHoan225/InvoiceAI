@@ -31,8 +31,9 @@ Source code, configuration, tests, and documentation are versioned. Dataset
 material, model weights, processed examples, checkpoints, logs, predictions,
 and reports are generated artifacts and remain outside Git.
 
-## Current milestone
+## Implemented boundary
 
-Milestone 1 provides packaging, configuration loading, CLI conventions, logging,
-documentation, and tests only. No data, model, training, evaluation, or inference
-component exists yet.
+Milestones 1 and 2 provide the project foundation plus immutable dataset
+acquisition, raw schema validation, inventory, and provenance manifests. OCR
+splitting and alignment, processed datasets, models, training, evaluation, and
+inference do not exist yet.

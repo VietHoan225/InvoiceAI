@@ -33,7 +33,7 @@ env/
 .ipynb_checkpoints/
 
 # Dataset material and generated preprocessing output
-data/
+/data/
 
 # Models, checkpoints, predictions, reports, and experiment logs
 artifacts/

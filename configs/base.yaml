@@ -5,6 +5,8 @@ project:
 data:
   dataset_id: jsdnrs/ICDAR2019-SROIE
   dataset_revision: bffe40c26759f3376ec2b3ae9031dbba54cd587c
+  raw_root: data/raw/sroie
+  manifest_filename: manifest.json
   task: key_information_extraction
   use_provided_ocr: true
 

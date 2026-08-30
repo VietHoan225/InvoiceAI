@@ -16,11 +16,13 @@ Run the foundation checks with:
 python -m pytest
 python -m ruff check .
 invoice-ai --help
+invoice-ai data acquire --config configs/base.yaml --dry-run
 python -m invoice_ai --version
 ```
 
 Tests added during early milestones must run on CPU, without network access,
-without the SROIE dataset, and without downloaded model weights.
+without the SROIE dataset, and without downloaded model weights. Dataset tests
+use injected loaders and synthetic records.
 
 ## Configuration
 
@@ -36,7 +38,8 @@ sequence and entity coverage statistics during preprocessing work.
 `pyproject.toml` is the package dependency source. The requirement files provide
 simple development and Colab installation entry points. Exact ML dependency
 locks will be generated only after the relevant PyTorch, Transformers, Datasets,
-and CUDA combination has been tested on Colab T4.
+and CUDA combination has been tested on Colab T4. Hugging Face Datasets is the
+only data-acquisition dependency introduced in Milestone 2.
 
 ## Git workflow
 
