@@ -1,0 +1,41 @@
+# AGENTS.md
+
+## Project scope
+
+InvoiceAI fine-tunes `microsoft/layoutlmv3-base` for SROIE Task 3 key information
+extraction. The model is a nine-label BIO token classifier for company, address,
+date, and total fields.
+
+## Repository rules
+
+- Keep reusable logic in `src/invoice_ai/`.
+- Keep configuration in `configs/` and thin execution wrappers in `scripts/` or
+  `notebooks/` when those are introduced.
+- Do not put business logic in notebooks.
+- Do not commit datasets, model weights, checkpoints, predictions, caches, logs,
+  secrets, or generated artifacts.
+- Use the SROIE-provided OCR words and bounding boxes for the primary benchmark.
+  Raw-image OCR must remain behind a separate adapter.
+- Pin external model and dataset revisions in configuration.
+- Keep CPU-only unit tests independent of network access and external datasets.
+- Do not introduce services, databases, Docker, or user interfaces without an
+  approved project requirement.
+- Work on the main branch unless the user explicitly approves another branch.
+
+## Development conventions
+
+- Target Python 3.10 or newer.
+- Add type hints to public functions.
+- Use `pathlib.Path` for filesystem paths.
+- Use the standard `logging` package instead of `print` in library code.
+- Fail explicitly on invalid configuration or malformed data.
+- Prefer small modules with one clear responsibility.
+- Add or update tests with each behavior change.
+- Run `python -m pytest`, `python -m ruff check .`, and the relevant CLI smoke
+  checks before handing off a change.
+
+## Milestone boundaries
+
+Implement only the active milestone. In particular, dataset acquisition,
+alignment, modeling, training, evaluation, and inference should not be added
+until their respective milestones begin.

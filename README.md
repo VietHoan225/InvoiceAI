@@ -1,0 +1,83 @@
+# InvoiceAI
+
+InvoiceAI is a document information extraction project targeting SROIE Task 3.
+It will fine-tune `microsoft/layoutlmv3-base` to extract company, address, date,
+and total values from receipt images using text, layout, and visual features.
+
+The project is currently at **Milestone 1: project foundation**. Dataset
+preparation, model integration, training, evaluation, and inference are not yet
+implemented.
+
+## Approved baseline
+
+- Task: SROIE Task 3 Key Information Extraction
+- Dataset: `jsdnrs/ICDAR2019-SROIE` at an immutable revision
+- Model: `microsoft/layoutlmv3-base`
+- Formulation: token classification with nine BIO labels
+- Primary OCR: SROIE-provided words and bounding boxes
+- Maximum sequence length: 512 with overflow windows
+- Colab T4 batch: 2 per device, 8 accumulation steps, effective batch 16
+- Precision: FP16; gradient checkpointing disabled unless memory requires it
+- Primary metric: reconstructed field-level exact-match F1
+
+The pinned source revisions and full baseline values live in
+[`configs/base.yaml`](configs/base.yaml).
+
+## Repository layout
+
+```text
+configs/             Versioned project and experiment configuration
+docs/                Architecture and development documentation
+requirements/        Environment installation entry points
+src/invoice_ai/      Importable application package
+tests/               CPU-only unit and integration tests
+```
+
+Future `data/` and `artifacts/` directories are intentionally ignored by Git.
+They must never contain committed datasets or model outputs.
+
+## Development setup
+
+Python 3.10 or newer is required.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements/dev.txt
+```
+
+The current Colab foundation can be installed with:
+
+```bash
+python -m pip install -r requirements/colab.txt
+```
+
+Machine-learning dependencies will be added and locked when model integration
+begins. Keeping them out of Milestone 1 avoids claiming an untested Colab stack.
+
+## Commands
+
+```bash
+invoice-ai --help
+invoice-ai --version
+python -m invoice_ai --help
+python -m pytest
+python -m ruff check .
+```
+
+The CLI intentionally exposes only help and version at this milestone. Dataset,
+training, evaluation, and prediction commands will be introduced with their
+corresponding implementation milestones.
+
+## Data and artifacts
+
+Do not commit SROIE data, Hugging Face caches, model weights, checkpoints,
+predictions, experiment logs, or generated reports. The root `.gitignore`
+contains explicit exclusions for these categories.
+
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md) defines component boundaries.
+- [`docs/development.md`](docs/development.md) defines local and Colab-oriented
+  development practices.

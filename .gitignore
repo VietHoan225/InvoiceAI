@@ -1,0 +1,65 @@
+# Python bytecode and build output
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Test and quality-tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local Python environments
+.venv/
+venv/
+env/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Dataset material and generated preprocessing output
+data/
+
+# Models, checkpoints, predictions, reports, and experiment logs
+artifacts/
+checkpoints/
+outputs/
+predictions/
+reports/
+logs/
+runs/
+wandb/
+mlruns/
+
+# Hugging Face and model caches
+.cache/
+huggingface/
+hf_cache/
+
+# Common model artifact formats
+*.bin
+*.ckpt
+*.onnx
+*.pt
+*.pth
+*.safetensors
+
+# Temporary files
+*.log
+*.tmp
+tmp/
