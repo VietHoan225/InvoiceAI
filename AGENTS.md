@@ -36,7 +36,9 @@ date, and total fields.
 
 ## Milestone boundaries
 
-Implement only the active milestone. Dataset acquisition and raw schema
-validation are available. OCR splitting, alignment, processed data generation,
-modeling, training, evaluation, and inference must not be added until their
-respective milestones begin.
+Implement only the active milestone. Dataset acquisition, raw schema validation,
+deterministic OCR splitting, entity alignment audits, and word-level BIO labels
+are available. Persisted processed data generation, dataset splitting,
+coordinate scaling, processor/tokenizer integration, modeling, training,
+evaluation, and inference must not be added until their respective milestones
+begin.

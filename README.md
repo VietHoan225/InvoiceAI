@@ -4,9 +4,9 @@ InvoiceAI is a document information extraction project targeting SROIE Task 3.
 It will fine-tune `microsoft/layoutlmv3-base` to extract company, address, date,
 and total values from receipt images using text, layout, and visual features.
 
-The project is currently at **Milestone 2: reproducible dataset acquisition and
-validation**. OCR alignment, model integration, training, evaluation, and
-inference are not yet implemented.
+The project is currently at **Milestone 3: deterministic word-level OCR
+normalization, entity alignment, and BIO labeling**. Model/processor integration,
+split generation, training, evaluation, and inference are not yet implemented.
 
 ## Approved baseline
 
@@ -54,8 +54,8 @@ python -m pip install -r requirements/colab.txt
 ```
 
 Model-training dependencies will be added and locked when model integration
-begins. Milestone 2 includes only the Hugging Face dataset client needed for
-acquisition.
+begins. Milestone 3 preprocessing uses only the Python standard library at
+runtime beyond the existing acquisition foundation.
 
 ## Commands
 
@@ -84,5 +84,5 @@ contains explicit exclusions for these categories.
 - [`docs/architecture.md`](docs/architecture.md) defines component boundaries.
 - [`docs/development.md`](docs/development.md) defines local and Colab-oriented
   development practices.
-- [`docs/data.md`](docs/data.md) defines acquisition, validation, provenance, and
-  local data handling.
+- [`docs/data.md`](docs/data.md) defines acquisition, validation, provenance,
+  OCR normalization, strict alignment, BIO labels, and local data handling.

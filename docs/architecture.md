@@ -33,7 +33,8 @@ and reports are generated artifacts and remain outside Git.
 
 ## Implemented boundary
 
-Milestones 1 and 2 provide the project foundation plus immutable dataset
-acquisition, raw schema validation, inventory, and provenance manifests. OCR
-splitting and alignment, processed datasets, models, training, evaluation, and
+Milestones 1 through 3 provide the project foundation, immutable dataset
+acquisition and validation, deterministic lexical OCR conversion, strict entity
+alignment audits, and word-level BIO labels. Persisted processed datasets,
+splits, coordinate scaling, processors, models, training, evaluation, and
 inference do not exist yet.
