@@ -1,4 +1,4 @@
-# SROIE data acquisition and word-level preprocessing
+# SROIE data acquisition, word-level preprocessing, and manifests
 
 ## Source contract
 
@@ -21,6 +21,12 @@ Acquire the configured revision:
 invoice-ai data acquire --config configs/base.yaml
 ```
 
+Prepare deterministic word-level records and split manifests:
+
+```bash
+invoice-ai data prepare --config configs/base.yaml
+```
+
 The full command loads the pinned revision through Hugging Face Datasets,
 validates every raw record, inventories the actual loaded splits, and writes a
 manifest. Published example counts are never treated as validation constants.
@@ -31,6 +37,17 @@ manifest. Published example counts are never treated as validation constants.
 data/raw/sroie/<revision>/
 ├── cache/            Hugging Face dataset cache
 └── manifest.json     Project-generated provenance and inventory
+
+data/processed/sroie/<revision>/<fingerprint>/
+├── manifest.json
+├── manifests/
+│   ├── train.json
+│   ├── validation.json
+│   └── test.json
+└── records/
+    ├── train.jsonl
+    ├── validation.jsonl
+    └── test.jsonl
 ```
 
 The entire `data/` tree is ignored by Git. Do not force-add any part of it.
@@ -122,6 +139,62 @@ preprocessing API handles an empty paired OCR sequence by returning empty labels
 and four unmatched audits, although Milestone 2 acquisition validation rejects
 empty OCR in source datasets.
 
-Split generation, box scaling, tokenization, subword alignment, overflow
-windows, model/processor loading, training, evaluation, inference, and raw-image
-OCR remain outside this milestone.
+## Deterministic split policy
+
+The immutable source `test` split is copied exactly to the derived held-out
+test membership. Only source `train` receipts participate in train/validation
+assignment. Membership is checked as two invariants:
+
+- derived train and validation are disjoint and together equal source train
+- derived test equals source test exactly and is disjoint from both
+
+Within source train, each document ID receives a SHA-256 rank derived from the
+configured integer seed and its ID. Validation receives the first configured
+fraction of that ranking, with at least one document retained in each derived
+split. IDs and emitted records are sorted, so source iteration order does not
+affect output.
+
+The current processed records do not provide a normalized, quality-controlled
+vendor identifier. Inferring groups from the company target could be unreliable
+and would couple splitting to target alignment quality. Milestone 4 therefore
+uses the documented `seeded_document` baseline. Vendor-grouped splitting should
+replace it only after a separately audited grouping key is available.
+
+The held-out test split is for final evaluation only. It must not be used for
+configuration, threshold, preprocessing, or model-selection decisions.
+
+## Processed-record contract
+
+Each JSONL record contains:
+
+- document ID and original source split
+- a stable URI referencing the image field in the pinned source record
+- source image width and height
+- original company, address, date, and total entities
+- lexical words, source-coordinate boxes, and source-region provenance
+- one of the nine BIO labels for each lexical word
+- all four alignment audits, including unresolved and ambiguous status
+- dataset repository, source revision, source record identity, and OCR provenance
+- preprocessing version and dataset/preprocessing fingerprint
+
+The records intentionally reference rather than copy source images. A later
+processor stage can resolve the pinned source record from that provenance.
+
+## Fingerprints, manifests, and statistics
+
+The SHA-256 fingerprint covers the dataset repository and immutable revision,
+sorted source train/test membership, preparation/schema/preprocessing versions,
+preprocessing configuration, validation ratio, split strategy, and split seed.
+Mappings are canonicalized before hashing. Known timestamp fields are
+recursively excluded, and generated manifests contain no timestamp, so the same
+stable inputs produce byte-identical records and manifests.
+
+The top-level manifest and each split manifest report the fingerprint, source
+dataset, preparation version, source/derived split relationship, document IDs,
+record counts, record paths, alignment status counts by field and overall,
+labeled-word totals, and all-fields-matched record totals. These files are
+review metadata, not tracked source artifacts.
+
+Box scaling to `[0, 1000]`, tokenization, subword alignment, `-100` labels,
+overflow windows, model/processor loading, training, evaluation, inference, and
+raw-image OCR remain outside Milestone 4.

@@ -7,6 +7,29 @@ import yaml
 from invoice_ai import __version__
 from invoice_ai.cli import build_parser, main
 
+REVISION = "bffe40c26759f3376ec2b3ae9031dbba54cd587c"
+
+
+def make_synthetic_record(key: str) -> dict[str, object]:
+    return {
+        "image": object(),
+        "key": key,
+        "image_size": {"width": 100, "height": 200},
+        "entities": {
+            "company": "Store",
+            "address": "Road",
+            "date": "2026-09-03",
+            "total": "1.00",
+        },
+        "words": ["Store", "Road", "2026-09-03", "1.00"],
+        "bboxes": [
+            [0, 0, 20, 10],
+            [0, 20, 20, 30],
+            [0, 40, 50, 50],
+            [0, 60, 20, 70],
+        ],
+    }
+
 
 def test_parser_uses_project_command_name() -> None:
     parser = build_parser()
@@ -38,6 +61,48 @@ def test_data_acquire_help(capsys: pytest.CaptureFixture[str]) -> None:
     captured = capsys.readouterr()
     assert error.value.code == 0
     assert "--dry-run" in captured.out
+
+
+def test_data_prepare_help_describes_word_level_manifests(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as error:
+        main(["data", "prepare", "--help"])
+
+    captured = capsys.readouterr()
+    assert error.value.code == 0
+    assert "word-level records" in captured.out
+    assert "--config" in captured.out
+
+
+def test_data_prepare_uses_injected_source_and_writes_ignored_outputs(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config = yaml.safe_load(Path("configs/base.yaml").read_text(encoding="utf-8"))
+    config["data"]["raw_root"] = str(tmp_path / "raw")
+    config["data"]["processed_root"] = str(tmp_path / "processed")
+    config["preparation"]["split"]["validation_ratio"] = 0.5
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+    dataset = {
+        "train": [make_synthetic_record("train-2"), make_synthetic_record("train-1")],
+        "test": [make_synthetic_record("test-1")],
+    }
+    monkeypatch.setattr(
+        "invoice_ai.cli.load_huggingface_dataset",
+        lambda repository, revision, cache_dir: dataset,
+    )
+
+    exit_code = main(["data", "prepare", "--config", str(config_path)])
+
+    manifest_path = Path(capsys.readouterr().out.strip())
+    assert exit_code == 0
+    assert manifest_path.is_file()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["dataset"]["revision"] == REVISION
+    assert manifest["splits"]["test"]["document_ids"] == ["test-1"]
 
 
 def test_data_acquire_dry_run_does_not_create_raw_directory(

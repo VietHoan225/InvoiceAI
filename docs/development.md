@@ -17,6 +17,7 @@ python -m pytest
 python -m ruff check .
 invoice-ai --help
 invoice-ai data acquire --config configs/base.yaml --dry-run
+invoice-ai data prepare --help
 python -m invoice_ai --version
 ```
 
@@ -38,8 +39,9 @@ sequence and entity coverage statistics during preprocessing work.
 `pyproject.toml` is the package dependency source. The requirement files provide
 simple development and Colab installation entry points. Exact ML dependency
 locks will be generated only after the relevant PyTorch, Transformers, Datasets,
-and CUDA combination has been tested on Colab T4. Hugging Face Datasets is the
-only data-acquisition dependency introduced in Milestone 2.
+and CUDA combination has been tested on Colab T4. Hugging Face Datasets remains
+the only dataset-loading dependency through Milestone 4; splitting,
+fingerprinting, and serialization use the standard library.
 
 ## Git workflow
 

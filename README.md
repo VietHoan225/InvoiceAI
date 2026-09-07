@@ -4,9 +4,9 @@ InvoiceAI is a document information extraction project targeting SROIE Task 3.
 It will fine-tune `microsoft/layoutlmv3-base` to extract company, address, date,
 and total values from receipt images using text, layout, and visual features.
 
-The project is currently at **Milestone 3: deterministic word-level OCR
-normalization, entity alignment, and BIO labeling**. Model/processor integration,
-split generation, training, evaluation, and inference are not yet implemented.
+The project is currently at **Milestone 4: deterministic dataset splitting and
+reproducible processed records**. Model/processor integration, coordinate
+scaling, training, evaluation, and inference are not yet implemented.
 
 ## Approved baseline
 
@@ -63,6 +63,7 @@ runtime beyond the existing acquisition foundation.
 invoice-ai --help
 invoice-ai --version
 invoice-ai data acquire --config configs/base.yaml --dry-run
+invoice-ai data prepare --config configs/base.yaml
 python -m invoice_ai --help
 python -m pytest
 python -m ruff check .
@@ -70,6 +71,10 @@ python -m ruff check .
 
 Remove `--dry-run` to download the pinned dataset revision, validate every
 record, inventory the actual splits, and write an ignored provenance manifest.
+The prepare command reloads that immutable source revision, creates a
+document-level train/validation partition while preserving the source test
+split, and writes fingerprinted JSONL records and manifests under the ignored
+`data/processed/` tree.
 Training, evaluation, and prediction commands will be introduced with their
 corresponding implementation milestones.
 
@@ -85,4 +90,5 @@ contains explicit exclusions for these categories.
 - [`docs/development.md`](docs/development.md) defines local and Colab-oriented
   development practices.
 - [`docs/data.md`](docs/data.md) defines acquisition, validation, provenance,
-  OCR normalization, strict alignment, BIO labels, and local data handling.
+  OCR normalization, strict alignment, BIO labels, deterministic splits,
+  processed-record manifests, and local data handling.

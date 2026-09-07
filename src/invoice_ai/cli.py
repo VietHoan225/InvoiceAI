@@ -9,12 +9,14 @@ from pathlib import Path
 
 from invoice_ai import __version__
 from invoice_ai.config import ConfigError, load_config
+from invoice_ai.data.dataset import PreparationSettings, prepare_dataset, write_prepared_dataset
 from invoice_ai.data.download import (
     AcquisitionError,
     DatasetSource,
     ImmutableRevisionError,
     acquire_dataset,
     build_acquisition_plan,
+    load_huggingface_dataset,
 )
 
 
@@ -35,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
         version=f"%(prog)s {__version__}",
     )
     commands = parser.add_subparsers(dest="command")
-    data_parser = commands.add_parser("data", help="Dataset acquisition commands.")
+    data_parser = commands.add_parser("data", help="Dataset acquisition and preparation commands.")
     data_commands = data_parser.add_subparsers(dest="data_command")
     acquire_parser = data_commands.add_parser(
         "acquire",
@@ -53,6 +55,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="Validate configuration and print the acquisition plan without downloading.",
     )
     acquire_parser.set_defaults(handler=_handle_data_acquire)
+    prepare_parser = data_commands.add_parser(
+        "prepare",
+        help="Create word-level records and deterministic split manifests.",
+        description="Create word-level records and deterministic split manifests.",
+    )
+    prepare_parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("configs/base.yaml"),
+        help="Project YAML configuration (default: configs/base.yaml).",
+    )
+    prepare_parser.set_defaults(handler=_handle_data_prepare)
     return parser
 
 
@@ -86,4 +100,20 @@ def _handle_data_acquire(arguments: argparse.Namespace) -> int:
 
     result = acquire_dataset(source)
     print(result.manifest_path)
+    return 0
+
+
+def _handle_data_prepare(arguments: argparse.Namespace) -> int:
+    config = load_config(arguments.config)
+    source = DatasetSource.from_config(config)
+    settings = PreparationSettings.from_config(config)
+    source.cache_dir.mkdir(parents=True, exist_ok=True)
+    dataset = load_huggingface_dataset(
+        source.repository,
+        source.revision,
+        source.cache_dir,
+    )
+    prepared = prepare_dataset(dataset, settings)
+    manifest_path = write_prepared_dataset(prepared)
+    print(manifest_path)
     return 0

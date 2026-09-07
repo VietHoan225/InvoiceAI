@@ -8,7 +8,7 @@ from typing import Any
 import yaml
 
 REQUIRED_ROOT_SECTIONS = frozenset(
-    {"project", "data", "model", "training", "evaluation", "logging"}
+    {"project", "data", "preparation", "model", "training", "evaluation", "logging"}
 )
 
 

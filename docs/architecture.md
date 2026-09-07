@@ -13,6 +13,7 @@ The planned components are:
 ```text
 dataset acquisition
   -> deterministic preprocessing and label alignment
+  -> leakage-safe split manifests and processed records
   -> LayoutLMv3 processor
   -> token-classification model
   -> training and validation
@@ -33,8 +34,8 @@ and reports are generated artifacts and remain outside Git.
 
 ## Implemented boundary
 
-Milestones 1 through 3 provide the project foundation, immutable dataset
+Milestones 1 through 4 provide the project foundation, immutable dataset
 acquisition and validation, deterministic lexical OCR conversion, strict entity
-alignment audits, and word-level BIO labels. Persisted processed datasets,
-splits, coordinate scaling, processors, models, training, evaluation, and
-inference do not exist yet.
+alignment audits, word-level BIO labels, leakage-safe document splits, stable
+fingerprints, and ignored processed-record manifests. Coordinate scaling,
+processors, models, training, evaluation, and inference do not exist yet.
