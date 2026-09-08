@@ -34,8 +34,13 @@ and reports are generated artifacts and remain outside Git.
 
 ## Implemented boundary
 
-Milestones 1 through 4 provide the project foundation, immutable dataset
+Milestones 1 through 5 provide the project foundation, immutable dataset
 acquisition and validation, deterministic lexical OCR conversion, strict entity
 alignment audits, word-level BIO labels, leakage-safe document splits, stable
-fingerprints, and ignored processed-record manifests. Coordinate scaling,
-processors, models, training, evaluation, and inference do not exist yet.
+fingerprints, ignored processed-record manifests, source-coordinate scaling,
+LayoutLMv3 processor integration, overflow-window provenance, subword label
+alignment, and the nine-label token-classification model factory.
+
+Training, evaluation, checkpoint export, inference, and raw-image OCR do not
+exist yet. Model input windows stay in memory in Milestone 5; they are not a new
+persisted dataset format.

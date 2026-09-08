@@ -21,9 +21,10 @@ invoice-ai data prepare --help
 python -m invoice_ai --version
 ```
 
-Tests added during early milestones must run on CPU, without network access,
-without the SROIE dataset, and without downloaded model weights. Dataset tests
-use injected loaders and synthetic records.
+Tests must run on CPU, without network access, without the SROIE dataset, and
+without downloaded model weights. Dataset tests use injected loaders and
+synthetic records. Milestone 5 processor tests use fake fast-tokenizer outputs,
+and model-loader tests replace the Transformers loader at the package boundary.
 
 ## Configuration
 
@@ -37,11 +38,12 @@ sequence and entity coverage statistics during preprocessing work.
 ## Dependency policy
 
 `pyproject.toml` is the package dependency source. The requirement files provide
-simple development and Colab installation entry points. Exact ML dependency
-locks will be generated only after the relevant PyTorch, Transformers, Datasets,
-and CUDA combination has been tested on Colab T4. Hugging Face Datasets remains
-the only dataset-loading dependency through Milestone 4; splitting,
-fingerprinting, and serialization use the standard library.
+simple development and Colab installation entry points. Transformers is a base
+dependency for processor/configuration integration; PyTorch is in the optional
+`modeling` extra and is included by `requirements/colab.txt`. This keeps the
+local CPU test environment from downloading accelerator runtimes. Exact ML
+dependency locks will be generated only after the PyTorch, Transformers,
+Datasets, and CUDA combination has been tested on Colab T4.
 
 ## Git workflow
 

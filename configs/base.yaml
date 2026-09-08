@@ -32,6 +32,7 @@ model:
   formulation: token_classification
   apply_ocr: false
   max_length: 512
+  padding: false
   overflow:
     enabled: true
     stride: 128

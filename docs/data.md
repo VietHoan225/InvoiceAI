@@ -195,6 +195,8 @@ record counts, record paths, alignment status counts by field and overall,
 labeled-word totals, and all-fields-matched record totals. These files are
 review metadata, not tracked source artifacts.
 
-Box scaling to `[0, 1000]`, tokenization, subword alignment, `-100` labels,
-overflow windows, model/processor loading, training, evaluation, inference, and
-raw-image OCR remain outside Milestone 4.
+Milestone 5 consumes this record contract without changing the persisted files.
+It scales boxes to `[0, 1000]`, tokenizes supplied OCR words, aligns labels to
+first subwords, and retains source-word provenance across overflow windows.
+Training, evaluation, inference, and raw-image OCR remain outside the current
+implemented boundary.

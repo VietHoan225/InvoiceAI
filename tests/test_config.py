@@ -23,7 +23,10 @@ def test_base_config_contains_approved_foundation_values() -> None:
         "validation_ratio": 0.1,
     }
     assert config["model"]["model_id"] == "microsoft/layoutlmv3-base"
+    assert len(config["model"]["model_revision"]) == 40
+    assert config["model"]["apply_ocr"] is False
     assert config["model"]["max_length"] == 512
+    assert config["model"]["padding"] is False
     assert config["model"]["overflow"]["enabled"] is True
     assert len(config["model"]["labels"]) == 9
     assert config["training"]["per_device_train_batch_size"] == 2

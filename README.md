@@ -4,9 +4,11 @@ InvoiceAI is a document information extraction project targeting SROIE Task 3.
 It will fine-tune `microsoft/layoutlmv3-base` to extract company, address, date,
 and total values from receipt images using text, layout, and visual features.
 
-The project is currently at **Milestone 4: deterministic dataset splitting and
-reproducible processed records**. Model/processor integration, coordinate
-scaling, training, evaluation, and inference are not yet implemented.
+The project is currently at **Milestone 5: LayoutLMv3 processor and
+token-classification model integration**. Source-coordinate scaling, subword
+label alignment, overflow provenance, and pinned model/processor factories are
+implemented. Training, evaluation, checkpoint export, and inference are not
+yet implemented.
 
 ## Approved baseline
 
@@ -53,9 +55,16 @@ The current Colab foundation can be installed with:
 python -m pip install -r requirements/colab.txt
 ```
 
-Model-training dependencies will be added and locked when model integration
-begins. Milestone 3 preprocessing uses only the Python standard library at
-runtime beyond the existing acquisition foundation.
+The processor dependency is part of the base package. Install the optional
+PyTorch-backed modeling dependency locally only when model construction is
+needed:
+
+```bash
+python -m pip install -e '.[modeling]'
+```
+
+The Colab requirements include this extra. Exact accelerator-specific locks
+remain deferred until the training stack is validated on Colab T4.
 
 ## Commands
 
@@ -92,3 +101,6 @@ contains explicit exclusions for these categories.
 - [`docs/data.md`](docs/data.md) defines acquisition, validation, provenance,
   OCR normalization, strict alignment, BIO labels, deterministic splits,
   processed-record manifests, and local data handling.
+- [`docs/modeling.md`](docs/modeling.md) defines coordinate scaling,
+  processor/tokenizer behavior, overflow provenance, label alignment, and the
+  model factory boundary.
