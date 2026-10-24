@@ -63,3 +63,9 @@ hf_cache/
 *.log
 *.tmp
 tmp/
+
+# Personal notes
+LEARNING_PATH.md
+
+# Claude Code local settings
+.claude/settings.local.json
