@@ -48,11 +48,31 @@ model:
     - I-TOTAL
 
 training:
+  profile: baseline_t4
+  device: t4
+  output_dir: artifacts/training/baseline-t4
+  world_size: 1
   per_device_train_batch_size: 2
+  per_device_eval_batch_size: 2
   gradient_accumulation_steps: 8
   effective_batch_size: 16
+  learning_rate: 3.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  lr_scheduler_type: linear
+  max_grad_norm: 1.0
+  num_train_epochs: 10
   fp16: true
+  bf16: false
   gradient_checkpointing: false
+  evaluation_strategy: epoch
+  save_strategy: epoch
+  logging_strategy: steps
+  logging_steps: 10
+  seed: 42
+  full_determinism: true
+  dataloader_num_workers: 0
+  report_to: none
 
 evaluation:
   primary_metric: field_exact_match_f1

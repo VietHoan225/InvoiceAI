@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -61,6 +62,53 @@ def test_data_acquire_help(capsys: pytest.CaptureFixture[str]) -> None:
     captured = capsys.readouterr()
     assert error.value.code == 0
     assert "--dry-run" in captured.out
+
+
+def test_train_help_exposes_dry_run_and_explicit_resume(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as error:
+        main(["train", "--help"])
+
+    captured = capsys.readouterr()
+    assert error.value.code == 0
+    assert "--dry-run" in captured.out
+    assert "--resume-from-checkpoint" in captured.out
+
+
+def test_train_dry_run_prints_offline_validated_plan(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    exit_code = main(["train", "--config", "configs/debug_cpu.yaml", "--dry-run"])
+
+    output = json.loads(capsys.readouterr().out)
+    assert exit_code == 0
+    assert output["dry_run"] is True
+    assert output["network_or_model_loading_performed"] is False
+    assert output["training"]["device"] == "cpu"
+    assert output["training"]["effective_batch_size"] == 2
+
+
+def test_train_command_delegates_to_runner(
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: dict[str, object] = {}
+    expected = {"global_step": 3, "train_loss": 0.5}
+
+    def fake_run(config: dict[str, object], *, resume_from_checkpoint: Path | None) -> object:
+        calls["config"] = config
+        calls["resume"] = resume_from_checkpoint
+        return SimpleNamespace(to_dict=lambda: expected)
+
+    monkeypatch.setattr("invoice_ai.cli.run_training", fake_run)
+
+    exit_code = main(["train", "--config", "configs/debug_cpu.yaml"])
+
+    assert exit_code == 0
+    assert json.loads(capsys.readouterr().out) == expected
+    assert calls["resume"] is None
+    assert isinstance(calls["config"], dict)
 
 
 def test_data_prepare_help_describes_word_level_manifests(

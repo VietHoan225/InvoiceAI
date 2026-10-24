@@ -1,0 +1,81 @@
+project:
+  name: invoice-ai
+  seed: 42
+
+data:
+  dataset_id: jsdnrs/ICDAR2019-SROIE
+  dataset_revision: bffe40c26759f3376ec2b3ae9031dbba54cd587c
+  raw_root: data/raw/sroie
+  processed_root: data/processed/sroie
+  manifest_filename: manifest.json
+  task: key_information_extraction
+  use_provided_ocr: true
+
+preparation:
+  version: sroie-preparation-v1
+  schema_version: 1
+  preprocessing_version: lexical-bio-v1
+  preprocessing:
+    ocr_source: sroie_provided
+    reading_order: top_left_bottom_right_source_index
+    lexical_split: whitespace
+    alignment_method: strict_normalized
+    coordinate_space: source_image
+  split:
+    strategy: seeded_document
+    seed: 42
+    validation_ratio: 0.1
+
+model:
+  model_id: microsoft/layoutlmv3-base
+  model_revision: cfbbbff0762e6aab37086fdd4739ad14fe7d5db4
+  formulation: token_classification
+  apply_ocr: false
+  max_length: 512
+  padding: false
+  overflow:
+    enabled: true
+    stride: 128
+  labels:
+    - O
+    - B-COMPANY
+    - I-COMPANY
+    - B-ADDRESS
+    - I-ADDRESS
+    - B-DATE
+    - I-DATE
+    - B-TOTAL
+    - I-TOTAL
+
+training:
+  profile: debug_cpu
+  device: cpu
+  output_dir: artifacts/training/debug-cpu
+  world_size: 1
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 2
+  gradient_accumulation_steps: 2
+  effective_batch_size: 2
+  learning_rate: 3.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  lr_scheduler_type: linear
+  max_grad_norm: 1.0
+  num_train_epochs: 1
+  fp16: false
+  bf16: false
+  gradient_checkpointing: false
+  evaluation_strategy: epoch
+  save_strategy: epoch
+  logging_strategy: steps
+  logging_steps: 1
+  seed: 42
+  full_determinism: true
+  dataloader_num_workers: 0
+  report_to: none
+
+evaluation:
+  primary_metric: field_exact_match_f1
+
+logging:
+  level: INFO

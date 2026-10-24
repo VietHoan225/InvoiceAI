@@ -18,6 +18,7 @@ from invoice_ai.data.download import (
     build_acquisition_plan,
     load_huggingface_dataset,
 )
+from invoice_ai.training import TrainingPipelineError, build_training_plan, run_training
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -67,6 +68,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="Project YAML configuration (default: configs/base.yaml).",
     )
     prepare_parser.set_defaults(handler=_handle_data_prepare)
+    train_parser = commands.add_parser(
+        "train",
+        help="Fine-tune the token classifier with a validated training profile.",
+        description="Fine-tune the token classifier with a validated training profile.",
+    )
+    train_parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("configs/base.yaml"),
+        help="Training YAML configuration (default: configs/base.yaml).",
+    )
+    train_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate and print the plan without loading data, processor, or model.",
+    )
+    train_parser.add_argument(
+        "--resume-from-checkpoint",
+        type=Path,
+        help="Explicit checkpoint-N directory to resume after provenance validation.",
+    )
+    train_parser.set_defaults(handler=_handle_train)
     return parser
 
 
@@ -84,6 +107,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             ConfigError,
             ImmutableRevisionError,
             OSError,
+            TrainingPipelineError,
             ValueError,
         ) as error:
             parser.error(str(error))
@@ -116,4 +140,20 @@ def _handle_data_prepare(arguments: argparse.Namespace) -> int:
     prepared = prepare_dataset(dataset, settings)
     manifest_path = write_prepared_dataset(prepared)
     print(manifest_path)
+    return 0
+
+
+def _handle_train(arguments: argparse.Namespace) -> int:
+    config = load_config(arguments.config)
+    if arguments.dry_run:
+        result = build_training_plan(
+            config,
+            resume_from_checkpoint=arguments.resume_from_checkpoint,
+        )
+    else:
+        result = run_training(
+            config,
+            resume_from_checkpoint=arguments.resume_from_checkpoint,
+        ).to_dict()
+    print(json.dumps(result, indent=2, sort_keys=True))
     return 0
