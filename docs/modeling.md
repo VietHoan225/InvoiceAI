@@ -24,8 +24,9 @@ Hub loader is called:
 - padding is false, `longest`, or `max_length`
 - labels exactly match the approved nine-label BIO vocabulary and order
 
-The base configuration uses stride 128 and no eager padding. Dynamic collation
-belongs to the training milestone.
+The base configuration uses stride 128 and no eager padding. Milestone 6
+dynamically pads token IDs, masks, optional token types, boxes, and labels while
+stacking image tensors separately.
 
 ## Coordinate normalization
 

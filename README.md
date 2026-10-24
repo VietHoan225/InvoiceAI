@@ -4,11 +4,11 @@ InvoiceAI is a document information extraction project targeting SROIE Task 3.
 It will fine-tune `microsoft/layoutlmv3-base` to extract company, address, date,
 and total values from receipt images using text, layout, and visual features.
 
-The project is currently at **Milestone 5: LayoutLMv3 processor and
-token-classification model integration**. Source-coordinate scaling, subword
-label alignment, overflow provenance, and pinned model/processor factories are
-implemented. Training, evaluation, checkpoint export, and inference are not
-yet implemented.
+The project is currently at **Milestone 6: reproducible training and
+checkpoint resume**. Validated T4/CPU profiles, dynamic multimodal collation,
+Trainer orchestration, validation loss, checkpoint provenance, and exact resume
+checks are implemented. Field-level evaluation, standardized checkpoint export,
+and inference are not yet implemented.
 
 ## Approved baseline
 
@@ -56,8 +56,8 @@ python -m pip install -r requirements/colab.txt
 ```
 
 The processor dependency is part of the base package. Install the optional
-PyTorch-backed modeling dependency locally only when model construction is
-needed:
+PyTorch and Accelerate-backed modeling dependency when model construction or
+training is needed:
 
 ```bash
 python -m pip install -e '.[modeling]'
@@ -73,6 +73,8 @@ invoice-ai --help
 invoice-ai --version
 invoice-ai data acquire --config configs/base.yaml --dry-run
 invoice-ai data prepare --config configs/base.yaml
+invoice-ai train --config configs/baseline_t4.yaml --dry-run
+invoice-ai train --config configs/debug_cpu.yaml --dry-run
 python -m invoice_ai --help
 python -m pytest
 python -m ruff check .
@@ -83,9 +85,10 @@ record, inventory the actual splits, and write an ignored provenance manifest.
 The prepare command reloads that immutable source revision, creates a
 document-level train/validation partition while preserving the source test
 split, and writes fingerprinted JSONL records and manifests under the ignored
-`data/processed/` tree.
-Training, evaluation, and prediction commands will be introduced with their
-corresponding implementation milestones.
+`data/processed/` tree. Remove `--dry-run` from a training command only in an
+environment with the modeling extra installed and the hardware required by its
+profile. Field reconstruction evaluation and prediction commands will be
+introduced with their corresponding implementation milestones.
 
 ## Data and artifacts
 
@@ -104,3 +107,5 @@ contains explicit exclusions for these categories.
 - [`docs/modeling.md`](docs/modeling.md) defines coordinate scaling,
   processor/tokenizer behavior, overflow provenance, label alignment, and the
   model factory boundary.
+- [`docs/training.md`](docs/training.md) defines training profiles, collation,
+  provenance, output safety, and exact checkpoint resume.
