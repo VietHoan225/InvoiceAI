@@ -10,6 +10,15 @@ data:
   manifest_filename: manifest.json
   task: key_information_extraction
   use_provided_ocr: true
+  # Source records with missing annotations. Each must exist and fail schema
+  # validation, otherwise acquisition stops. Only the train split may be listed.
+  excluded_records:
+    - split: train
+      key: X51005433522
+      reason: SROIE annotation has an empty 'total' entity.
+    - split: train
+      key: X51005663280
+      reason: SROIE annotation has a null 'address' entity.
 
 preparation:
   version: sroie-preparation-v1

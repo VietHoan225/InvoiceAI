@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -13,6 +13,7 @@ from typing import Any
 
 from invoice_ai import __version__
 from invoice_ai.config import ConfigError
+from invoice_ai.data.exclusions import RecordExclusion, apply_exclusions
 from invoice_ai.data.schema import (
     REQUIRED_RECORD_FIELDS,
     REQUIRED_SPLITS,
@@ -151,6 +152,7 @@ def acquire_dataset(
     *,
     loader: DatasetLoader = load_huggingface_dataset,
     acquired_at: datetime | None = None,
+    exclusions: Sequence[RecordExclusion] = (),
 ) -> AcquisitionResult:
     """Acquire, validate, inventory, and record one pinned dataset revision."""
 
@@ -165,9 +167,15 @@ def acquire_dataset(
             f"Failed to acquire '{source.repository}' at revision '{source.revision}'."
         ) from error
 
+    dataset = apply_exclusions(dataset, exclusions)
     inventory = inventory_dataset(dataset)
     timestamp = acquired_at or datetime.now(timezone.utc)
-    manifest = build_manifest(source, inventory, acquired_at=timestamp)
+    manifest = build_manifest(
+        source,
+        inventory,
+        acquired_at=timestamp,
+        exclusions=exclusions,
+    )
     write_manifest(source.manifest_path, manifest)
     return AcquisitionResult(manifest_path=source.manifest_path, manifest=manifest)
 
@@ -188,6 +196,7 @@ def build_manifest(
     inventory: DatasetInventory,
     *,
     acquired_at: datetime,
+    exclusions: Sequence[RecordExclusion] = (),
 ) -> dict[str, Any]:
     """Build a deterministic manifest except for the explicit timestamp field."""
 
@@ -200,6 +209,7 @@ def build_manifest(
         "inventory": inventory.to_dict(),
         "validation": {
             "status": "passed",
+            "excluded_records": [item.to_dict() for item in exclusions],
             "required_splits": sorted(REQUIRED_SPLITS),
             "required_record_fields": sorted(REQUIRED_RECORD_FIELDS),
         },

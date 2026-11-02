@@ -1,4 +1,6 @@
+import gc
 import json
+import weakref
 from dataclasses import replace
 from pathlib import Path
 
@@ -212,3 +214,43 @@ def test_different_split_seed_changes_fingerprint_not_source_test(tmp_path: Path
     assert first.fingerprint != second.fingerprint
     assert first.splits.validation_ids != second.splits.validation_ids
     assert first.splits.test_ids == second.splits.test_ids == ("test-01", "test-02")
+
+
+class _Image:
+    """Stand-in for a decoded image that can be tracked for garbage collection."""
+
+
+class _StreamingSplit:
+    """Yields freshly built records and tracks how many images are alive at once."""
+
+    features = {"source": "synthetic-sroie"}
+
+    def __init__(self, keys: list[str], images: list[weakref.ref[_Image]]) -> None:
+        self._keys = keys
+        self._images = images
+        self.peak_alive = 0
+
+    def __len__(self) -> int:
+        return len(self._keys)
+
+    def __iter__(self):  # type: ignore[no-untyped-def]
+        for key in self._keys:
+            gc.collect()
+            alive = sum(reference() is not None for reference in self._images)
+            self.peak_alive = max(self.peak_alive, alive)
+            record = make_record(key)
+            image = _Image()
+            self._images.append(weakref.ref(image))
+            record["image"] = image
+            yield record
+
+
+def test_preparation_does_not_retain_decoded_images() -> None:
+    images: list[weakref.ref[_Image]] = []
+    train = _StreamingSplit([f"train-{index:02d}" for index in range(10)], images)
+    test = _StreamingSplit(["test-01", "test-02"], images)
+
+    prepare_dataset({"train": train, "test": test}, make_settings(Path("unused")))
+
+    assert len(images) >= 12
+    assert max(train.peak_alive, test.peak_alive) <= 2

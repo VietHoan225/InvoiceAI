@@ -18,6 +18,7 @@ from invoice_ai.data.download import (
     build_acquisition_plan,
     load_huggingface_dataset,
 )
+from invoice_ai.data.exclusions import parse_record_exclusions
 from invoice_ai.training import TrainingPipelineError, build_training_plan, run_training
 
 
@@ -122,7 +123,7 @@ def _handle_data_acquire(arguments: argparse.Namespace) -> int:
         print(json.dumps(build_acquisition_plan(source), indent=2, sort_keys=True))
         return 0
 
-    result = acquire_dataset(source)
+    result = acquire_dataset(source, exclusions=parse_record_exclusions(config))
     print(result.manifest_path)
     return 0
 

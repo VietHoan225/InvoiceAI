@@ -16,6 +16,11 @@ from invoice_ai import __version__
 from invoice_ai.config import ConfigError
 from invoice_ai.data.alignment import ENTITY_FIELDS, AlignmentStatus, FieldAlignment
 from invoice_ai.data.download import validate_immutable_revision
+from invoice_ai.data.exclusions import (
+    RecordExclusion,
+    apply_exclusions,
+    parse_record_exclusions,
+)
 from invoice_ai.data.preprocessing import BIO_LABELS, preprocess_sroie_record
 from invoice_ai.data.schema import inventory_dataset
 from invoice_ai.data.split import (
@@ -69,6 +74,7 @@ class PreparationSettings:
     split_seed: int
     validation_ratio: float
     split_strategy: str = SUPPORTED_SPLIT_STRATEGY
+    excluded_records: tuple[RecordExclusion, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.dataset_repository, str) or not self.dataset_repository.strip():
@@ -179,6 +185,7 @@ class PreparationSettings:
             split_seed=required["split_seed"],
             validation_ratio=required["validation_ratio"],
             split_strategy=required["split_strategy"],
+            excluded_records=parse_record_exclusions(config),
         )
 
 
@@ -413,6 +420,7 @@ def prepare_dataset(
             "Source dataset must contain exactly train and test splits; "
             f"got {sorted(source_splits)}."
         )
+    source_dataset = apply_exclusions(source_dataset, settings.excluded_records)
     inventory_dataset(source_dataset)
     raw_by_id: dict[str, tuple[str, Mapping[str, Any]]] = {}
     documents: list[SourceDocument] = []
@@ -423,7 +431,9 @@ def prepare_dataset(
             document_id = record["key"]
             if document_id in raw_by_id:
                 raise DatasetPreparationError(f"Duplicate document ID '{document_id}'.")
-            raw_by_id[document_id] = (source_split, record)
+            # Decoded images are never used here and would not fit in memory.
+            retained = {name: value for name, value in record.items() if name != "image"}
+            raw_by_id[document_id] = (source_split, retained)
             documents.append(SourceDocument(document_id, source_split))
 
     splits = generate_document_splits(
@@ -564,6 +574,7 @@ def _fingerprint_inputs(
     return {
         "dataset": {
             "repository": settings.dataset_repository,
+            "excluded_records": [item.to_dict() for item in settings.excluded_records],
             "revision": settings.source_revision,
             "source_membership": source_membership,
         },

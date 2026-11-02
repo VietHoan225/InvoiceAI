@@ -131,6 +131,7 @@ def test_data_prepare_uses_injected_source_and_writes_ignored_outputs(
     config = yaml.safe_load(Path("configs/base.yaml").read_text(encoding="utf-8"))
     config["data"]["raw_root"] = str(tmp_path / "raw")
     config["data"]["processed_root"] = str(tmp_path / "processed")
+    config["data"]["excluded_records"] = []
     config["preparation"]["split"]["validation_ratio"] = 0.5
     config_path = tmp_path / "config.yaml"
     config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
