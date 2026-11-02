@@ -284,6 +284,18 @@ def test_encode_record_builds_deterministic_overflow_windows(tmp_path: Path) -> 
     assert processor.call["return_tensors"] is None
 
 
+@pytest.mark.parametrize("mode", ["L", "RGBA", "P"])
+def test_encode_record_converts_non_rgb_images_to_rgb(tmp_path: Path, mode: str) -> None:
+    record = make_processed_record(tmp_path)
+    processor = FakeProcessor(make_encoding())
+
+    encode_processed_record(processor, record, Image.new(mode, (100, 200)), make_settings())
+
+    assert processor.call is not None
+    assert processor.call["images"].mode == "RGB"
+    assert processor.call["images"].size == (100, 200)
+
+
 def test_encode_records_preserves_record_and_window_order(tmp_path: Path) -> None:
     processor = FakeProcessor(make_encoding())
     records_and_images = [

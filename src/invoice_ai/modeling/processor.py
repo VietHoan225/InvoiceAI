@@ -292,6 +292,9 @@ def encode_processed_record(
 
     resolved_padding = settings.padding if padding is None else padding
     _validate_padding(resolved_padding)
+    if image.mode != "RGB":
+        # Some SROIE scans are grayscale; the image processor expects three channels.
+        image = image.convert("RGB")
     words = [word.text for word in record.words]
     boxes = [
         list(
