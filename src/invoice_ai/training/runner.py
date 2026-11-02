@@ -380,7 +380,7 @@ def run_training(
     processor = load_processor(model_settings)
     model = load_model(model_settings)
 
-    images = _build_image_lookup(source_dataset)
+    images = _LazyImageLookup(source_dataset)
     train_windows = _encode_split(
         prepared,
         "train",
@@ -429,7 +429,7 @@ def _encode_split(
     prepared: PreparedDataset,
     split: str,
     *,
-    images: Mapping[str, Image.Image],
+    images: _LazyImageLookup,
     processor: Any,
     model_settings: LayoutLMv3Settings,
 ) -> tuple[ModelInputWindow, ...]:
@@ -446,27 +446,48 @@ def _encode_split(
     )
 
 
-def _build_image_lookup(source_dataset: Mapping[str, Any]) -> dict[str, Image.Image]:
-    images: dict[str, Image.Image] = {}
-    for source_split in ("train", "test"):
-        records = source_dataset.get(source_split)
-        if records is None:
-            raise TrainingPipelineError(
-                f"Source dataset is missing required split '{source_split}'."
-            )
-        for record in records:
-            if not isinstance(record, Mapping):
-                raise TrainingPipelineError("Source dataset records must be mappings.")
-            document_id = record.get("key")
-            image = record.get("image")
-            if not isinstance(document_id, str) or not isinstance(image, Image.Image):
+class _LazyImageLookup:
+    """Decodes one source image per access so that no full set is held in memory.
+
+    The decoded SROIE images need far more memory than the encoded windows, so each
+    image is fetched only while its record is encoded and then released.
+    """
+
+    def __init__(self, source_dataset: Mapping[str, Any]) -> None:
+        self._locations: dict[str, tuple[Any, int]] = {}
+        for source_split in ("train", "test"):
+            records = source_dataset.get(source_split)
+            if records is None:
                 raise TrainingPipelineError(
-                    "Each source record must expose a string key and PIL image."
+                    f"Source dataset is missing required split '{source_split}'."
                 )
-            if document_id in images:
-                raise TrainingPipelineError(f"Duplicate source document ID '{document_id}'.")
-            images[document_id] = image
-    return images
+            for index, document_id in enumerate(_split_keys(records)):
+                if not isinstance(document_id, str):
+                    raise TrainingPipelineError(
+                        "Each source record must expose a string key."
+                    )
+                if document_id in self._locations:
+                    raise TrainingPipelineError(f"Duplicate source document ID '{document_id}'.")
+                self._locations[document_id] = (records, index)
+
+    def __contains__(self, document_id: object) -> bool:
+        return document_id in self._locations
+
+    def __getitem__(self, document_id: str) -> Image.Image:
+        records, index = self._locations[document_id]
+        record = records[index]
+        image = record.get("image") if isinstance(record, Mapping) else None
+        if not isinstance(image, Image.Image):
+            raise TrainingPipelineError(
+                f"Source record '{document_id}' must expose a PIL image."
+            )
+        return image
+
+
+def _split_keys(records: Any) -> list[Any]:
+    if hasattr(records, "column_names"):
+        return list(records["key"])
+    return [record.get("key") if isinstance(record, Mapping) else None for record in records]
 
 
 def _ensure_fresh_output_directory(output_dir: Path) -> None:

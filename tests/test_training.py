@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import gc
 import json
 import sys
+import weakref
 from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
@@ -26,6 +28,7 @@ from invoice_ai.training import (
     validate_resume_checkpoint,
     write_run_files,
 )
+from invoice_ai.training.runner import _LazyImageLookup
 
 FINGERPRINT = "a" * 64
 
@@ -291,6 +294,7 @@ def test_run_training_orchestrates_preparation_encoding_and_trainer(
     config = load_profile("debug_cpu.yaml")
     config["data"]["raw_root"] = str(tmp_path / "raw")
     config["data"]["processed_root"] = str(tmp_path / "processed")
+    config["data"]["excluded_records"] = []
     config["preparation"]["split"]["validation_ratio"] = 0.5
     output_dir = tmp_path / "artifacts" / "debug"
     config["training"]["output_dir"] = str(output_dir)
@@ -384,3 +388,60 @@ def test_run_training_orchestrates_preparation_encoding_and_trainer(
     assert resolved["training"]["output_dir"] == str(output_dir)
     assert resolved["training"]["use_cpu"] is True
     assert metadata["dataset"]["preprocessing_fingerprint"]
+
+
+class _OnDemandImages:
+    """Hugging Face-like split that decodes an image only when a row is indexed."""
+
+    column_names = ["key", "image"]
+
+    def __init__(self, keys: list[str]) -> None:
+        self._keys = keys
+        self.created: list[weakref.ref[Image.Image]] = []
+
+    def __len__(self) -> int:
+        return len(self._keys)
+
+    def __iter__(self) -> Any:
+        raise AssertionError("Building the lookup must not iterate (decode) every record.")
+
+    def __getitem__(self, item: Any) -> Any:
+        if item == "key":
+            return list(self._keys)
+        image = Image.new("RGB", (4, 4))
+        self.created.append(weakref.ref(image))
+        return {"key": self._keys[item], "image": image}
+
+    def alive(self) -> int:
+        gc.collect()
+        return sum(reference() is not None for reference in self.created)
+
+
+def test_image_lookup_decodes_one_image_at_a_time() -> None:
+    train = _OnDemandImages([f"train-{index}" for index in range(10)])
+    test = _OnDemandImages(["test-0", "test-1"])
+    lookup = _LazyImageLookup({"train": train, "test": test})
+
+    assert not train.created and not test.created
+    peak = 0
+    for document_id in [f"train-{index}" for index in range(10)] + ["test-0", "test-1"]:
+        image = lookup[document_id]
+        assert image.size == (4, 4)
+        peak = max(peak, train.alive() + test.alive())
+        del image
+    assert peak == 1
+    assert train.alive() + test.alive() == 0
+    assert "train-3" in lookup and "missing" not in lookup
+
+
+def test_image_lookup_rejects_bad_sources() -> None:
+    with pytest.raises(TrainingPipelineError, match="missing required split 'test'"):
+        _LazyImageLookup({"train": [make_raw_record("a")]})
+    with pytest.raises(TrainingPipelineError, match="Duplicate source document ID 'a'"):
+        _LazyImageLookup({"train": [make_raw_record("a")], "test": [make_raw_record("a")]})
+
+    broken = make_raw_record("a")
+    broken["image"] = None
+    lookup = _LazyImageLookup({"train": [broken], "test": [make_raw_record("b")]})
+    with pytest.raises(TrainingPipelineError, match="must expose a PIL image"):
+        lookup["a"]
