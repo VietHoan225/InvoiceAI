@@ -160,11 +160,24 @@ candidate word span:
 - `unmatched`: no candidates
 - `ambiguous`: multiple candidates
 
-Only uniquely matched spans receive labels. Unmatched and ambiguous fields leave
-their OCR words as `O` while remaining explicit in the attached audit; they are
-never represented only by those `O` labels. Uniquely matched fields that
-overlap cause an `AlignmentConflictError` instead of arbitrary label
-assignment.
+The audit status is unchanged by the labeling policy (`ambiguous_policy:
+label_all_occurrences`, preprocessing version `lexical-bio-v2`):
+
+- A `matched` or `ambiguous` field labels **every** occurrence: the first word of each
+  occurrence is `B-` and the rest `I-`. Receipts often print the same amount or date more
+  than once (`TOTAL 9.00`, `CASH 9.00`), and all of those strings equal the answer.
+- An `unmatched` field leaves its words as `O`; the audit still records it, so it is
+  never represented only by those `O` labels.
+- Uniquely matched fields that overlap cause an `AlignmentConflictError` instead of
+  arbitrary label assignment.
+- An extra occurrence of an `ambiguous` field that would reuse words already labeled by
+  a uniquely matched field, or by an earlier occurrence (field order, then reading
+  order), is skipped without an error.
+
+Labeling every occurrence adds noise: some occurrences are only equal in value, such as
+a cash line. A receipt can therefore have several `B-TOTAL` spans, and extraction from
+model predictions must reduce them to one string. On the pinned train split about 22% of
+receipts have four or more `B-TOTAL` spans.
 
 ## Word-level BIO output
 
@@ -232,7 +245,10 @@ stable inputs produce byte-identical records and manifests.
 The top-level manifest and each split manifest report the fingerprint, source
 dataset, preparation version, source/derived split relationship, document IDs,
 record counts, record paths, alignment status counts by field and overall,
-labeled-word totals, and all-fields-matched record totals. These files are
+labeled-word totals, all-fields-matched record totals, and how many fields and how many
+spans received labels (`labeled_fields_by_field`, `labeled_spans_by_field`,
+`labeled_field_ratio`). `matched_field_ratio` counts unique matches only, so
+`labeled_field_ratio` is the number that shows label coverage. These files are
 review metadata, not tracked source artifacts.
 
 Milestone 5 consumes this record contract without changing the persisted files.

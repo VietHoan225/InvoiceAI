@@ -75,7 +75,7 @@ def test_preprocessing_emits_one_audit_for_each_field() -> None:
     )
 
 
-def test_unresolved_alignment_is_audited_and_not_labeled() -> None:
+def test_ambiguous_alignment_labels_every_occurrence() -> None:
     record = make_record()
     record["words"] = [*record["words"], "12.34"]
     record["bboxes"] = [*record["bboxes"], [0, 70, 50, 80]]
@@ -85,8 +85,57 @@ def test_unresolved_alignment_is_audited_and_not_labeled() -> None:
 
     assert total_audit.status is AlignmentStatus.AMBIGUOUS
     assert len(total_audit.candidates) == 2
+    assert processed.labels.count("B-TOTAL") == 2
+    assert processed.labels[-1] == "B-TOTAL"
+    assert {c.word_start for c in total_audit.labeled_candidates} == {
+        index for index, label in enumerate(processed.labels) if label == "B-TOTAL"
+    }
+
+
+def test_unmatched_field_is_audited_and_not_labeled() -> None:
+    record = make_record()
+    record["entities"] = {**record["entities"], "total": "99.99"}
+
+    processed = preprocess_sroie_record(record)
+
+    assert processed.alignments[3].status is AlignmentStatus.UNMATCHED
+    assert processed.alignments[3].labeled_candidates == ()
     assert "B-TOTAL" not in processed.labels
-    assert processed.labels[-1] == "O"
+
+
+def make_overlap_record(entities: dict[str, str], words: list[str]) -> dict[str, object]:
+    return {
+        "key": "overlap",
+        "words": words,
+        "bboxes": [[0, 20 * index, 10, 20 * index + 10] for index in range(len(words))],
+        "entities": entities,
+    }
+
+
+def test_ambiguous_occurrence_inside_a_unique_field_is_skipped() -> None:
+    record = make_overlap_record(
+        {"company": "BBB AAA", "address": "missing", "date": "AAA", "total": "none"},
+        ["AAA", "BBB", "AAA"],
+    )
+
+    processed = preprocess_sroie_record(record)
+
+    assert processed.alignments[0].status is AlignmentStatus.MATCHED
+    assert processed.alignments[2].status is AlignmentStatus.AMBIGUOUS
+    assert processed.labels == ("B-DATE", "B-COMPANY", "I-COMPANY")
+
+
+def test_earlier_field_keeps_words_that_two_ambiguous_fields_share() -> None:
+    record = make_overlap_record(
+        {"company": "AAA", "address": "AAA", "date": "x", "total": "y"},
+        ["AAA", "AAA"],
+    )
+
+    processed = preprocess_sroie_record(record)
+
+    assert processed.alignments[0].status is AlignmentStatus.AMBIGUOUS
+    assert processed.alignments[1].status is AlignmentStatus.AMBIGUOUS
+    assert processed.labels == ("B-COMPANY", "B-COMPANY")
 
 
 def test_conflicting_field_spans_fail_loudly() -> None:

@@ -8,6 +8,7 @@ from typing import Any
 
 from invoice_ai.data.alignment import (
     ENTITY_FIELDS,
+    AlignmentStatus,
     FieldAlignment,
     align_entities,
     validate_non_overlapping_alignments,
@@ -51,25 +52,37 @@ def assign_bio_labels(
     word_count: int,
     alignments: Sequence[FieldAlignment],
 ) -> tuple[str, ...]:
-    """Assign BIO labels for unique matches after rejecting field overlaps."""
+    """Assign BIO labels to every occurrence of each found entity.
+
+    A uniquely matched field is labeled first; two of them must not overlap. The extra
+    occurrences of an ambiguous field (the same amount or date printed more than once)
+    are then labeled in field and reading order, and an occurrence that would reuse
+    already labeled words is skipped rather than raising an error.
+    """
 
     if isinstance(word_count, bool) or not isinstance(word_count, int) or word_count < 0:
         raise ValueError("word_count must be a non-negative integer.")
     validate_non_overlapping_alignments(alignments)
 
     labels = ["O"] * word_count
-    for alignment in alignments:
-        candidate = alignment.matched_candidate
-        if candidate is None:
-            continue
-        if candidate.word_start < 0 or candidate.word_end > word_count:
-            raise ValueError(
-                f"Alignment for '{alignment.field}' falls outside the OCR word sequence."
-            )
+    claimed: set[int] = set()
+    ordered = [a for a in alignments if a.status is AlignmentStatus.MATCHED] + [
+        a for a in alignments if a.status is AlignmentStatus.AMBIGUOUS
+    ]
+    for alignment in ordered:
         field_label = alignment.field.upper()
-        labels[candidate.word_start] = f"B-{field_label}"
-        for word_index in range(candidate.word_start + 1, candidate.word_end):
-            labels[word_index] = f"I-{field_label}"
+        for candidate in alignment.labeled_candidates:
+            if candidate.word_start < 0 or candidate.word_end > word_count:
+                raise ValueError(
+                    f"Alignment for '{alignment.field}' falls outside the OCR word sequence."
+                )
+            span = range(candidate.word_start, candidate.word_end)
+            if alignment.status is AlignmentStatus.AMBIGUOUS and claimed.intersection(span):
+                continue
+            claimed.update(span)
+            labels[candidate.word_start] = f"B-{field_label}"
+            for word_index in range(candidate.word_start + 1, candidate.word_end):
+                labels[word_index] = f"I-{field_label}"
 
     unknown = set(labels).difference(BIO_LABELS)
     if unknown:

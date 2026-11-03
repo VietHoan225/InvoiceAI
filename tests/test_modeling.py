@@ -95,9 +95,10 @@ def make_processed_record(
         processed_root=tmp_path / "processed",
         preparation_version="sroie-preparation-v1",
         schema_version=1,
-        preprocessing_version="lexical-bio-v1",
+        preprocessing_version="lexical-bio-v2",
         preprocessing_config={
             "alignment_method": "strict_normalized",
+            "ambiguous_policy": "label_all_occurrences",
             "coordinate_space": "source_image",
             "lexical_split": "whitespace",
             "ocr_source": "sroie_provided",

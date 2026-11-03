@@ -67,6 +67,14 @@ class FieldAlignment:
             return self.candidates[0]
         return None
 
+    @property
+    def labeled_candidates(self) -> tuple[AlignmentCandidate, ...]:
+        """Return every candidate that receives labels: all occurrences of a found entity."""
+
+        if self.status in (AlignmentStatus.MATCHED, AlignmentStatus.AMBIGUOUS):
+            return self.candidates
+        return ()
+
     def to_dict(self) -> dict[str, object]:
         """Return a JSON-serializable audit representation."""
 

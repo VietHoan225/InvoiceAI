@@ -63,9 +63,10 @@ def make_settings(tmp_path: Path, **changes: object) -> PreparationSettings:
         "processed_root": tmp_path / "processed",
         "preparation_version": "sroie-preparation-v1",
         "schema_version": 1,
-        "preprocessing_version": "lexical-bio-v1",
+        "preprocessing_version": "lexical-bio-v2",
         "preprocessing_config": {
             "alignment_method": "strict_normalized",
+            "ambiguous_policy": "label_all_occurrences",
             "ocr_source": "sroie_provided",
             "coordinate_space": "source_image",
             "lexical_split": "whitespace",
@@ -254,3 +255,19 @@ def test_preparation_does_not_retain_decoded_images() -> None:
 
     assert len(images) >= 12
     assert max(train.peak_alive, test.peak_alive) <= 2
+
+
+def test_manifest_counts_labeled_spans_for_repeated_values(tmp_path: Path) -> None:
+    dataset = make_dataset()
+    for record in dataset["train"][:4]:  # the same total is printed twice on four receipts
+        record["words"] = [*record["words"], "12.34"]
+        record["bboxes"] = [*record["bboxes"], [0, 800, 50, 820]]
+
+    prepared = prepare_dataset(dataset, make_settings(tmp_path))
+    statistics = prepared.manifest["statistics"]
+
+    assert statistics["alignment_by_field"]["total"]["ambiguous"] == 4
+    assert statistics["labeled_fields_by_field"]["total"] == statistics["record_count"]
+    assert statistics["labeled_spans_by_field"]["total"] == statistics["record_count"] + 4
+    assert statistics["labeled_field_ratio"] == 1.0
+    assert statistics["matched_field_ratio"] < statistics["labeled_field_ratio"]

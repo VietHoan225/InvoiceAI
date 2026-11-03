@@ -37,9 +37,10 @@ from invoice_ai.data.sroie import LexicalWord
 DERIVED_SPLITS = ("train", "validation", "test")
 SUPPORTED_PREPARATION_VERSION = "sroie-preparation-v1"
 SUPPORTED_SCHEMA_VERSION = 1
-SUPPORTED_PREPROCESSING_VERSION = "lexical-bio-v1"
+SUPPORTED_PREPROCESSING_VERSION = "lexical-bio-v2"
 SUPPORTED_PREPROCESSING_CONFIG = {
     "alignment_method": "strict_normalized",
+    "ambiguous_policy": "label_all_occurrences",
     "coordinate_space": "source_image",
     "lexical_split": "whitespace",
     "ocr_source": "sroie_provided",
@@ -664,6 +665,8 @@ def _alignment_statistics(records: Sequence[ProcessedRecord]) -> dict[str, Any]:
         field: {status.value: 0 for status in AlignmentStatus} for field in ENTITY_FIELDS
     }
     total_status_counts = {status.value: 0 for status in AlignmentStatus}
+    labeled_spans = dict.fromkeys(ENTITY_FIELDS, 0)
+    labeled_fields = dict.fromkeys(ENTITY_FIELDS, 0)
     word_count = 0
     labeled_word_count = 0
     records_with_all_fields_matched = 0
@@ -671,6 +674,10 @@ def _alignment_statistics(records: Sequence[ProcessedRecord]) -> dict[str, Any]:
         statuses = []
         word_count += len(record.words)
         labeled_word_count += sum(label != "O" for label in record.bio_labels)
+        for field in ENTITY_FIELDS:
+            spans = sum(label == f"B-{field.upper()}" for label in record.bio_labels)
+            labeled_spans[field] += spans
+            labeled_fields[field] += spans > 0
         for alignment in record.alignment_audit:
             status = alignment.status.value
             statuses.append(alignment.status)
@@ -682,6 +689,14 @@ def _alignment_statistics(records: Sequence[ProcessedRecord]) -> dict[str, Any]:
     return {
         "alignment_by_field": field_counts,
         "alignment_status_counts": total_status_counts,
+        "labeled_field_count": sum(labeled_fields.values()),
+        "labeled_field_ratio": (
+            sum(labeled_fields.values()) / (len(records) * len(ENTITY_FIELDS))
+            if records
+            else 0.0
+        ),
+        "labeled_fields_by_field": labeled_fields,
+        "labeled_spans_by_field": labeled_spans,
         "labeled_word_count": labeled_word_count,
         "labeled_word_ratio": labeled_word_count / word_count if word_count else 0.0,
         "matched_field_count": total_status_counts[AlignmentStatus.MATCHED.value],

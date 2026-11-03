@@ -31,12 +31,13 @@ data:
 preparation:
   version: sroie-preparation-v1
   schema_version: 1
-  preprocessing_version: lexical-bio-v1
+  preprocessing_version: lexical-bio-v2
   preprocessing:
     ocr_source: sroie_provided
     reading_order: top_left_bottom_right_source_index
     lexical_split: whitespace
     alignment_method: strict_normalized
+    ambiguous_policy: label_all_occurrences
     coordinate_space: source_image
   split:
     strategy: seeded_document
