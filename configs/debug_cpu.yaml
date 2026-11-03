@@ -19,6 +19,14 @@ data:
     - split: train
       key: X51005663280
       reason: SROIE annotation has a null 'address' entity.
+  # Original OCR lines (x1,y1,...,x4,y4,text). The Hugging Face copy keeps only the text
+  # before the first comma, so addresses are cut. Only the train split has these files.
+  ocr_source:
+    kind: sroie_task1_box_files
+    repository: https://github.com/zzzDavid/ICDAR-2019-SROIE.git
+    revision: 27be4271b251c256f695acbade9a801bffe85994
+    box_directory: data/box
+    split: train
 
 preparation:
   version: sroie-preparation-v1

@@ -36,6 +36,7 @@ manifest. Published example counts are never treated as validation constants.
 ```text
 data/raw/sroie/<revision>/
 ├── cache/            Hugging Face dataset cache
+├── ocr/<revision>/   Original OCR box files at a pinned commit (see below)
 └── manifest.json     Project-generated provenance and inventory
 
 data/processed/sroie/<revision>/<fingerprint>/
@@ -51,6 +52,45 @@ data/processed/sroie/<revision>/<fingerprint>/
 ```
 
 The entire `data/` tree is ignored by Git. Do not force-add any part of it.
+
+## Intact OCR text
+
+The Hugging Face copy keeps only the text before the first comma of every OCR line
+(its converter splits each `x1,y1,...,x4,y4,text` line on every comma and keeps one
+piece). Addresses almost always contain commas, so they were cut and only about 6% could
+be aligned. The original box files keep the whole line, and the text is everything after
+the eighth comma.
+
+`data.ocr_source` in the configuration pins those files:
+
+```yaml
+ocr_source:
+  kind: sroie_task1_box_files
+  repository: https://github.com/zzzDavid/ICDAR-2019-SROIE.git
+  revision: <40-character commit SHA>
+  box_directory: data/box
+  split: train
+```
+
+`invoice-ai data acquire` fetches only `box_directory` at that commit with a sparse
+`git` checkout and reuses it afterwards. `data prepare` and `train` then replace the
+`words` of the configured split with the intact text, after proving that both sources
+describe the same lines:
+
+- the number of files equals the number of records, in order
+- every record has the same number of lines, and **every box is identical**
+- the text before the first comma may differ on at most 1% of the lines. A few lines
+  differ because the sources fixed different typos; they are logged and counted as
+  `text_differences`. More differences mean the files were paired with wrong receipts.
+
+Any failure stops the run. The OCR revision, a digest of the file contents, and
+`text_differences` are part of the preparation fingerprint, and each split manifest
+records its `ocr_text_source` (`sroie_task1_box_files` or `dataset_words`).
+
+Only the train split has files in this mirror. The test split still uses the truncated
+dataset words and is marked `dataset_words`; it is not used for training. Resolve a source
+for the test OCR before the evaluation milestone, because address answers cannot be
+reproduced from truncated text.
 
 ## Raw schema validation
 

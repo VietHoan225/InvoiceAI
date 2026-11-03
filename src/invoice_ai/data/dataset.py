@@ -21,6 +21,7 @@ from invoice_ai.data.exclusions import (
     apply_exclusions,
     parse_record_exclusions,
 )
+from invoice_ai.data.ocr_files import OCR_SOURCE_KIND, OcrProvenance
 from invoice_ai.data.preprocessing import BIO_LABELS, preprocess_sroie_record
 from invoice_ai.data.schema import inventory_dataset
 from invoice_ai.data.split import (
@@ -75,6 +76,7 @@ class PreparationSettings:
     validation_ratio: float
     split_strategy: str = SUPPORTED_SPLIT_STRATEGY
     excluded_records: tuple[RecordExclusion, ...] = ()
+    ocr_source: OcrProvenance | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.dataset_repository, str) or not self.dataset_repository.strip():
@@ -571,13 +573,16 @@ def _fingerprint_inputs(
         )
         for source_split in (SOURCE_TRAIN, SOURCE_TEST)
     }
+    dataset_inputs: dict[str, Any] = {
+        "repository": settings.dataset_repository,
+        "excluded_records": [item.to_dict() for item in settings.excluded_records],
+        "revision": settings.source_revision,
+        "source_membership": source_membership,
+    }
+    if settings.ocr_source is not None:
+        dataset_inputs["ocr_source"] = settings.ocr_source.to_dict()
     return {
-        "dataset": {
-            "repository": settings.dataset_repository,
-            "excluded_records": [item.to_dict() for item in settings.excluded_records],
-            "revision": settings.source_revision,
-            "source_membership": source_membership,
-        },
+        "dataset": dataset_inputs,
         "preparation": {
             "bio_labels": list(BIO_LABELS),
             "preprocessing": dict(settings.preprocessing_config),
@@ -609,6 +614,7 @@ def _build_preparation_manifest(
             "count": len(identifiers),
             "document_ids": list(identifiers),
             "manifest_file": f"manifests/{split}.json",
+            "ocr_text_source": _ocr_text_source(settings, split),
             "records_file": f"records/{split}.jsonl",
             "source_split": SOURCE_TEST if split == "test" else SOURCE_TRAIN,
             "statistics": _alignment_statistics(
@@ -644,6 +650,13 @@ def _build_preparation_manifest(
         "splits": split_metadata,
         "statistics": _alignment_statistics(records),
     }
+
+
+def _ocr_text_source(settings: PreparationSettings, split: str) -> str:
+    source_split = SOURCE_TEST if split == "test" else SOURCE_TRAIN
+    if settings.ocr_source is not None and settings.ocr_source.split == source_split:
+        return OCR_SOURCE_KIND
+    return "dataset_words"
 
 
 def _alignment_statistics(records: Sequence[ProcessedRecord]) -> dict[str, Any]:

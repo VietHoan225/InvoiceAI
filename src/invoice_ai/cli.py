@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from invoice_ai import __version__
@@ -19,6 +20,12 @@ from invoice_ai.data.download import (
     load_huggingface_dataset,
 )
 from invoice_ai.data.exclusions import parse_record_exclusions
+from invoice_ai.data.ocr_files import (
+    OcrFileError,
+    OcrFileSource,
+    apply_configured_ocr,
+    fetch_ocr_files,
+)
 from invoice_ai.training import TrainingPipelineError, build_training_plan, run_training
 
 
@@ -106,6 +113,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except (
             AcquisitionError,
             ConfigError,
+            OcrFileError,
             ImmutableRevisionError,
             OSError,
             TrainingPipelineError,
@@ -119,12 +127,20 @@ def main(argv: Sequence[str] | None = None) -> int:
 def _handle_data_acquire(arguments: argparse.Namespace) -> int:
     config = load_config(arguments.config)
     source = DatasetSource.from_config(config)
+    ocr_source = OcrFileSource.from_config(config)
     if arguments.dry_run:
-        print(json.dumps(build_acquisition_plan(source), indent=2, sort_keys=True))
+        plan: dict[str, str] = dict(build_acquisition_plan(source))
+        if ocr_source is not None:
+            plan["ocr_repository"] = ocr_source.repository
+            plan["ocr_revision"] = ocr_source.revision
+            plan["ocr_directory"] = str(source.revision_root / "ocr" / ocr_source.revision)
+        print(json.dumps(plan, indent=2, sort_keys=True))
         return 0
 
     result = acquire_dataset(source, exclusions=parse_record_exclusions(config))
     print(result.manifest_path)
+    if ocr_source is not None:
+        print(fetch_ocr_files(ocr_source, source.revision_root / "ocr" / ocr_source.revision))
     return 0
 
 
@@ -138,7 +154,8 @@ def _handle_data_prepare(arguments: argparse.Namespace) -> int:
         source.revision,
         source.cache_dir,
     )
-    prepared = prepare_dataset(dataset, settings)
+    dataset, ocr_provenance = apply_configured_ocr(dataset, config, source)
+    prepared = prepare_dataset(dataset, replace(settings, ocr_source=ocr_provenance))
     manifest_path = write_prepared_dataset(prepared)
     print(manifest_path)
     return 0

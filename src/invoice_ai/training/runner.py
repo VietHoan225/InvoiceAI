@@ -11,7 +11,7 @@ import platform
 import re
 import subprocess
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
@@ -21,6 +21,7 @@ from transformers.trainer_utils import PREFIX_CHECKPOINT_DIR
 
 from invoice_ai.data.dataset import PreparationSettings, PreparedDataset, prepare_dataset
 from invoice_ai.data.download import DatasetSource, load_huggingface_dataset
+from invoice_ai.data.ocr_files import apply_configured_ocr
 from invoice_ai.logging import configure_logging
 from invoice_ai.modeling import (
     IGNORE_INDEX,
@@ -357,7 +358,8 @@ def run_training(
     source.cache_dir.mkdir(parents=True, exist_ok=True)
     load_dataset = dataset_loader or load_huggingface_dataset
     source_dataset = load_dataset(source.repository, source.revision, source.cache_dir)
-    prepared = prepare_dataset(source_dataset, preparation)
+    source_dataset, ocr_provenance = apply_configured_ocr(source_dataset, config, source)
+    prepared = prepare_dataset(source_dataset, replace(preparation, ocr_source=ocr_provenance))
 
     resolved_config = _resolve_run_config(config, training)
     metadata = build_run_metadata(

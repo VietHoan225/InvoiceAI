@@ -40,6 +40,14 @@ At runtime, `WORLD_SIZE` overrides the configured world size and the equality
 is revalidated. The T4 profile also requires FP16, forbids BF16, and fails
 before data loading if CUDA or a Tesla T4 is unavailable.
 
+## Training data
+
+`train` prepares its own data from the profile's `data` section, so every profile must
+carry the same `excluded_records` and `ocr_source` as `configs/base.yaml`. Those values
+feed the preprocessing fingerprint stored in `run_metadata.json`, so a resume against
+different data is refused. The first run fetches the pinned OCR box files with `git`
+(see `docs/data.md`) and needs network access.
+
 ## Commands
 
 Validate a profile without loading the dataset, processor, model, or PyTorch

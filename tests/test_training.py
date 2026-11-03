@@ -295,6 +295,7 @@ def test_run_training_orchestrates_preparation_encoding_and_trainer(
     config["data"]["raw_root"] = str(tmp_path / "raw")
     config["data"]["processed_root"] = str(tmp_path / "processed")
     config["data"]["excluded_records"] = []
+    config["data"].pop("ocr_source")
     config["preparation"]["split"]["validation_ratio"] = 0.5
     output_dir = tmp_path / "artifacts" / "debug"
     config["training"]["output_dir"] = str(output_dir)

@@ -132,6 +132,7 @@ def test_data_prepare_uses_injected_source_and_writes_ignored_outputs(
     config["data"]["raw_root"] = str(tmp_path / "raw")
     config["data"]["processed_root"] = str(tmp_path / "processed")
     config["data"]["excluded_records"] = []
+    config["data"].pop("ocr_source")
     config["preparation"]["split"]["validation_ratio"] = 0.5
     config_path = tmp_path / "config.yaml"
     config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
