@@ -29,7 +29,7 @@ InvoiceAI fine-tunes `microsoft/layoutlmv3-base` for SROIE Task 3 key informatio
 
 ## Milestone boundaries
 
-Implement only the active milestone. Dataset acquisition, raw schema validation, deterministic OCR splitting, entity alignment audits, word-level BIO labels, persisted processed records, dataset splitting, leakage checks, fingerprints, and split manifests are available. Coordinate scaling, processor/tokenizer integration, modeling, training, and checkpoint evaluation (span and exact-match field metrics) are available. Checkpoint export and inference with a raw-image OCR adapter must not be added until their respective milestones begin.
+Implement only the active milestone. Dataset acquisition, raw schema validation, deterministic OCR splitting, entity alignment audits, word-level BIO labels, persisted processed records, dataset splitting, leakage checks, fingerprints, and split manifests are available. Coordinate scaling, processor/tokenizer integration, modeling, training, checkpoint evaluation (span and exact-match field metrics), and standardized checkpoint export are available. Inference with a raw-image OCR adapter must not be added until its milestone begins.
 
 ## Claude Code specifics
 
@@ -44,5 +44,6 @@ Implement only the active milestone. Dataset acquisition, raw schema validation,
 - `src/invoice_ai/modeling/` — labels, processor, model loader
 - `src/invoice_ai/training/` — config, collator, callbacks, runner
 - `src/invoice_ai/evaluation/` — decoding, metrics, checkpoint evaluation runner
+- `src/invoice_ai/export/` — standardized checkpoint export, metadata packaging, artifact loader
 - `configs/` — `base.yaml`, `baseline_t4.yaml`, `debug_cpu.yaml`
 - `docs/` — per-area documentation; update with behavior changes

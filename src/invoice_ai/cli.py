@@ -27,6 +27,7 @@ from invoice_ai.data.ocr_files import (
     fetch_ocr_files,
 )
 from invoice_ai.evaluation import EvaluationError, run_evaluation
+from invoice_ai.export import ExportError, export_checkpoint
 from invoice_ai.training import TrainingPipelineError, build_training_plan, run_training
 
 
@@ -133,6 +134,46 @@ def build_parser() -> argparse.ArgumentParser:
         help="Score a checkpoint trained on different prepared data. Results may be contaminated.",
     )
     evaluate_parser.set_defaults(handler=_handle_evaluate)
+
+    export_parser = commands.add_parser(
+        "export",
+        help="Export a trained checkpoint to a standardized, self-contained deployment artifact.",
+    )
+    export_parser.add_argument(
+        "--config",
+        type=Path,
+        required=True,
+        help="Project configuration file path.",
+    )
+    export_parser.add_argument(
+        "--checkpoint",
+        type=Path,
+        required=True,
+        help="Checkpoint directory (for example artifacts/training/baseline-t4/checkpoint-360).",
+    )
+    export_parser.add_argument(
+        "--output-dir",
+        type=Path,
+        required=True,
+        help="Export destination directory (under an approved output root like artifacts/...).",
+    )
+    export_parser.add_argument(
+        "--metrics",
+        type=Path,
+        default=None,
+        help="Optional evaluation metrics JSON to include in export metadata.",
+    )
+    export_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite destination directory if it already exists.",
+    )
+    export_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate checkpoint and plan export actions without writing files.",
+    )
+    export_parser.set_defaults(handler=_handle_export)
     return parser
 
 
@@ -149,6 +190,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             AcquisitionError,
             ConfigError,
             EvaluationError,
+            ExportError,
             OcrFileError,
             ImmutableRevisionError,
             OSError,
@@ -205,6 +247,20 @@ def _handle_evaluate(arguments: argparse.Namespace) -> int:
         split=arguments.split,
         output_dir=arguments.output_dir,
         verify_provenance=not arguments.skip_provenance_check,
+    )
+    print(json.dumps(result.to_dict(), indent=2, sort_keys=True))
+    return 0
+
+
+def _handle_export(arguments: argparse.Namespace) -> int:
+    config = load_config(arguments.config)
+    result = export_checkpoint(
+        config=config,
+        checkpoint=arguments.checkpoint,
+        output_dir=arguments.output_dir,
+        metrics_path=arguments.metrics,
+        force=arguments.force,
+        dry_run=arguments.dry_run,
     )
     print(json.dumps(result.to_dict(), indent=2, sort_keys=True))
     return 0

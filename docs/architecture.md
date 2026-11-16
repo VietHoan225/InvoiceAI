@@ -43,8 +43,10 @@ alignment, the nine-label token-classification model factory, dynamic
 multimodal collation, reproducible Trainer profiles, validation loss,
 checkpoint provenance, and exact resume checks. Milestone 7 adds checkpoint
 evaluation: word-level decoding, entity-span F1, and exact-match field F1
-(`docs/evaluation.md`).
+(`docs/evaluation.md`). Milestone 8 adds standardized checkpoint export: packaging
+clean model weights, the LayoutLMv3 processor and fast tokenizer, and provenance
+metadata manifests for standalone deployment (`docs/export.md`).
 
-Held-out test evaluation needs intact OCR text for the test split, standardized
-checkpoint export, inference, and raw-image OCR do not exist yet. Model input windows stay
-in memory; they are not a new persisted dataset format.
+Held-out test evaluation needs intact OCR text for the test split, inference, and
+raw-image OCR do not exist yet. Model input windows stay in memory; they are not
+a new persisted dataset format.

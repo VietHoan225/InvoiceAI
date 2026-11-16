@@ -4,11 +4,12 @@ InvoiceAI is a document information extraction project targeting SROIE Task 3.
 It will fine-tune `microsoft/layoutlmv3-base` to extract company, address, date,
 and total values from receipt images using text, layout, and visual features.
 
-The project is currently at **Milestone 7: checkpoint evaluation**. Validated
+The project is currently at **Milestone 8: standardized checkpoint export**. Validated
 T4/CPU profiles, dynamic multimodal collation, Trainer orchestration, checkpoint
-provenance, exact resume checks, and `invoice-ai evaluate` (span and exact-match
-field metrics) are implemented. Standardized checkpoint export and inference are
-not yet implemented.
+provenance, exact resume checks, `invoice-ai evaluate` (span and exact-match
+field metrics), and `invoice-ai export` (self-contained model packaging with
+LayoutLMv3 processor, tokenizer, and metadata) are implemented. End-to-end
+inference with an OCR adapter is not yet implemented.
 
 ## Approved baseline
 
@@ -75,6 +76,7 @@ invoice-ai data acquire --config configs/base.yaml --dry-run
 invoice-ai data prepare --config configs/base.yaml
 invoice-ai train --config configs/baseline_t4.yaml --dry-run
 invoice-ai train --config configs/debug_cpu.yaml --dry-run
+invoice-ai export --help
 python -m invoice_ai --help
 python -m pytest
 python -m ruff check .
@@ -87,8 +89,10 @@ document-level train/validation partition while preserving the source test
 split, and writes fingerprinted JSONL records and manifests under the ignored
 `data/processed/` tree. Remove `--dry-run` from a training command only in an
 environment with the modeling extra installed and the hardware required by its
-profile. Score a checkpoint with `invoice-ai evaluate` (see `docs/evaluation.md`);
-prediction commands will be introduced with their implementation milestone.
+profile. Score a checkpoint with `invoice-ai evaluate` (see `docs/evaluation.md`)
+and export standalone deployment artifacts with `invoice-ai export` (see
+`docs/export.md`); prediction commands will be introduced with their
+implementation milestone.
 
 ## Data and artifacts
 
@@ -109,3 +113,7 @@ contains explicit exclusions for these categories.
   model factory boundary.
 - [`docs/training.md`](docs/training.md) defines training profiles, collation,
   provenance, output safety, and exact checkpoint resume.
+- [`docs/evaluation.md`](docs/evaluation.md) defines word-level decoding,
+  entity span F1, and exact-match field F1 metrics.
+- [`docs/export.md`](docs/export.md) defines standardized checkpoint export,
+  packaging LayoutLMv3 processor, tokenizer, and metadata for standalone serving.
