@@ -4,11 +4,11 @@ InvoiceAI is a document information extraction project targeting SROIE Task 3.
 It will fine-tune `microsoft/layoutlmv3-base` to extract company, address, date,
 and total values from receipt images using text, layout, and visual features.
 
-The project is currently at **Milestone 6: reproducible training and
-checkpoint resume**. Validated T4/CPU profiles, dynamic multimodal collation,
-Trainer orchestration, validation loss, checkpoint provenance, and exact resume
-checks are implemented. Field-level evaluation, standardized checkpoint export,
-and inference are not yet implemented.
+The project is currently at **Milestone 7: checkpoint evaluation**. Validated
+T4/CPU profiles, dynamic multimodal collation, Trainer orchestration, checkpoint
+provenance, exact resume checks, and `invoice-ai evaluate` (span and exact-match
+field metrics) are implemented. Standardized checkpoint export and inference are
+not yet implemented.
 
 ## Approved baseline
 
@@ -87,8 +87,8 @@ document-level train/validation partition while preserving the source test
 split, and writes fingerprinted JSONL records and manifests under the ignored
 `data/processed/` tree. Remove `--dry-run` from a training command only in an
 environment with the modeling extra installed and the hardware required by its
-profile. Field reconstruction evaluation and prediction commands will be
-introduced with their corresponding implementation milestones.
+profile. Score a checkpoint with `invoice-ai evaluate` (see `docs/evaluation.md`);
+prediction commands will be introduced with their implementation milestone.
 
 ## Data and artifacts
 

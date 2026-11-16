@@ -20,6 +20,7 @@ invoice-ai data acquire --config configs/base.yaml --dry-run
 invoice-ai data prepare --help
 invoice-ai train --config configs/baseline_t4.yaml --dry-run
 invoice-ai train --config configs/debug_cpu.yaml --dry-run
+invoice-ai evaluate --help
 python -m invoice_ai --version
 ```
 

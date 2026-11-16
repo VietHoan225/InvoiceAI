@@ -41,8 +41,10 @@ fingerprints, ignored processed-record manifests, source-coordinate scaling,
 LayoutLMv3 processor integration, overflow-window provenance, subword label
 alignment, the nine-label token-classification model factory, dynamic
 multimodal collation, reproducible Trainer profiles, validation loss,
-checkpoint provenance, and exact resume checks.
+checkpoint provenance, and exact resume checks. Milestone 7 adds checkpoint
+evaluation: word-level decoding, entity-span F1, and exact-match field F1
+(`docs/evaluation.md`).
 
-Field reconstruction metrics, held-out test evaluation, standardized checkpoint
-export, inference, and raw-image OCR do not exist yet. Model input windows stay
+Held-out test evaluation needs intact OCR text for the test split, standardized
+checkpoint export, inference, and raw-image OCR do not exist yet. Model input windows stay
 in memory; they are not a new persisted dataset format.

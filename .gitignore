@@ -69,3 +69,7 @@ LEARNING_PATH.md
 
 # Claude Code local settings
 .claude/settings.local.json
+.agents/
+.codex/
+AGENTS.md
+HANDOFF.md

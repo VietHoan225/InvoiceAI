@@ -26,6 +26,7 @@ from invoice_ai.data.ocr_files import (
     apply_configured_ocr,
     fetch_ocr_files,
 )
+from invoice_ai.evaluation import EvaluationError, run_evaluation
 from invoice_ai.training import TrainingPipelineError, build_training_plan, run_training
 
 
@@ -98,6 +99,40 @@ def build_parser() -> argparse.ArgumentParser:
         help="Explicit checkpoint-N directory to resume after provenance validation.",
     )
     train_parser.set_defaults(handler=_handle_train)
+    evaluate_parser = commands.add_parser(
+        "evaluate",
+        help="Score a trained checkpoint with span and exact-match field metrics.",
+        description="Score a trained checkpoint with span and exact-match field metrics.",
+    )
+    evaluate_parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("configs/base.yaml"),
+        help="Project YAML configuration used for training (default: configs/base.yaml).",
+    )
+    evaluate_parser.add_argument(
+        "--checkpoint",
+        type=Path,
+        required=True,
+        help="Checkpoint directory (for example artifacts/training/baseline-t4/checkpoint-360).",
+    )
+    evaluate_parser.add_argument(
+        "--split",
+        choices=("train", "validation", "test"),
+        default="validation",
+        help="Prepared split to score (default: validation).",
+    )
+    evaluate_parser.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Report directory under an ignored output root (default: artifacts/evaluation/...).",
+    )
+    evaluate_parser.add_argument(
+        "--skip-provenance-check",
+        action="store_true",
+        help="Score a checkpoint trained on different prepared data. Results may be contaminated.",
+    )
+    evaluate_parser.set_defaults(handler=_handle_evaluate)
     return parser
 
 
@@ -113,6 +148,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except (
             AcquisitionError,
             ConfigError,
+            EvaluationError,
             OcrFileError,
             ImmutableRevisionError,
             OSError,
@@ -158,6 +194,19 @@ def _handle_data_prepare(arguments: argparse.Namespace) -> int:
     prepared = prepare_dataset(dataset, replace(settings, ocr_source=ocr_provenance))
     manifest_path = write_prepared_dataset(prepared)
     print(manifest_path)
+    return 0
+
+
+def _handle_evaluate(arguments: argparse.Namespace) -> int:
+    config = load_config(arguments.config)
+    result = run_evaluation(
+        config,
+        arguments.checkpoint,
+        split=arguments.split,
+        output_dir=arguments.output_dir,
+        verify_provenance=not arguments.skip_provenance_check,
+    )
+    print(json.dumps(result.to_dict(), indent=2, sort_keys=True))
     return 0
 
 
