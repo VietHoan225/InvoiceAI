@@ -28,6 +28,7 @@ from invoice_ai.data.ocr_files import (
 )
 from invoice_ai.evaluation import EvaluationError, run_evaluation
 from invoice_ai.export import ExportError, export_checkpoint
+from invoice_ai.inference import InferenceError, load_predictor, visualize_prediction
 from invoice_ai.training import TrainingPipelineError, build_training_plan, run_training
 
 
@@ -174,6 +175,47 @@ def build_parser() -> argparse.ArgumentParser:
         help="Validate checkpoint and plan export actions without writing files.",
     )
     export_parser.set_defaults(handler=_handle_export)
+
+    predict_parser = commands.add_parser(
+        "predict",
+        help="Extract key information from a raw invoice image.",
+        description="Extract key information from a raw invoice image using an exported model.",
+    )
+    predict_parser.add_argument(
+        "--model",
+        type=Path,
+        required=True,
+        help="Path to exported model directory (e.g. artifacts/exported/baseline-t4).",
+    )
+    predict_parser.add_argument(
+        "--image",
+        type=Path,
+        required=True,
+        help="Path to invoice image file (.jpg, .png).",
+    )
+    predict_parser.add_argument(
+        "--ocr",
+        default="mock",
+        help="OCR engine name ('mock', 'tesseract', or 'paddle'). Default: mock.",
+    )
+    predict_parser.add_argument(
+        "--output-json",
+        type=Path,
+        default=None,
+        help="Optional path to write extraction result JSON.",
+    )
+    predict_parser.add_argument(
+        "--visualize",
+        type=Path,
+        default=None,
+        help="Optional path to output annotated image with bounding boxes.",
+    )
+    predict_parser.add_argument(
+        "--device",
+        default=None,
+        help="Target execution device (e.g. 'cpu', 'cuda').",
+    )
+    predict_parser.set_defaults(handler=_handle_predict)
     return parser
 
 
@@ -191,6 +233,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             ConfigError,
             EvaluationError,
             ExportError,
+            InferenceError,
             OcrFileError,
             ImmutableRevisionError,
             OSError,
@@ -279,4 +322,28 @@ def _handle_train(arguments: argparse.Namespace) -> int:
             resume_from_checkpoint=arguments.resume_from_checkpoint,
         ).to_dict()
     print(json.dumps(result, indent=2, sort_keys=True))
+    return 0
+
+
+def _handle_predict(arguments: argparse.Namespace) -> int:
+    predictor = load_predictor(
+        arguments.model,
+        ocr_engine_name=arguments.ocr,
+        device=arguments.device,
+    )
+    result = predictor.predict(arguments.image)
+    result_dict = result.to_dict()
+
+    if arguments.output_json is not None:
+        out_json = Path(arguments.output_json)
+        out_json.parent.mkdir(parents=True, exist_ok=True)
+        out_json.write_text(
+            json.dumps(result_dict, indent=2, sort_keys=True),
+            encoding="utf-8",
+        )
+
+    if arguments.visualize is not None:
+        visualize_prediction(arguments.image, result, save_path=arguments.visualize)
+
+    print(json.dumps(result_dict, indent=2, sort_keys=True))
     return 0

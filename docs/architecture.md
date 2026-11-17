@@ -45,8 +45,11 @@ checkpoint provenance, and exact resume checks. Milestone 7 adds checkpoint
 evaluation: word-level decoding, entity-span F1, and exact-match field F1
 (`docs/evaluation.md`). Milestone 8 adds standardized checkpoint export: packaging
 clean model weights, the LayoutLMv3 processor and fast tokenizer, and provenance
-metadata manifests for standalone deployment (`docs/export.md`).
+metadata manifests for standalone deployment (`docs/export.md`). Milestone 9
+adds end-to-end inference and raw-image OCR: pluggable OCR adapters
+(`MockOcrEngine`, `TesseractOcrEngine`, `PaddleOcrEngine`), reading-order sorting
+with line clustering, unannotated encoding with sliding overflow windows,
+the `InvoicePredictor` coordinator, bounding box visualization, and the
+`invoice-ai predict` CLI command (`docs/inference.md`).
 
-Held-out test evaluation needs intact OCR text for the test split, inference, and
-raw-image OCR do not exist yet. Model input windows stay in memory; they are not
-a new persisted dataset format.
+Model input windows stay in memory; they are not a new persisted dataset format.

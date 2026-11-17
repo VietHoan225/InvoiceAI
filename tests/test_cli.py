@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 import yaml
@@ -173,3 +174,83 @@ def test_data_acquire_dry_run_does_not_create_raw_directory(
     assert exit_code == 0
     assert output["dataset_revision"] == config["data"]["dataset_revision"]
     assert not raw_root.exists()
+
+
+def test_predict_help(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as error:
+        main(["predict", "--help"])
+
+    captured = capsys.readouterr()
+    assert error.value.code == 0
+    assert "--model" in captured.out
+    assert "--image" in captured.out
+    assert "--ocr" in captured.out
+    assert "--output-json" in captured.out
+    assert "--visualize" in captured.out
+
+
+def test_predict_execution(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from PIL import Image
+
+    model_dir = tmp_path / "model"
+    model_dir.mkdir()
+    image_path = tmp_path / "invoice.jpg"
+    Image.new("RGB", (100, 100), color="white").save(image_path)
+
+    output_json = tmp_path / "result.json"
+    visualize_path = tmp_path / "annotated.jpg"
+
+    mock_result = SimpleNamespace(
+        to_dict=lambda: {
+            "entities": {"company": "TEST STORE", "address": None, "date": None, "total": "10.00"},
+            "confidence": {"company": 0.99, "address": None, "date": None, "total": 0.95},
+            "spans": [],
+            "ocr_word_count": 2,
+        }
+    )
+
+    mock_predictor = MagicMock()
+    mock_predictor.predict.return_value = mock_result
+
+    monkeypatch.setattr(
+        "invoice_ai.cli.load_predictor",
+        lambda *args, **kwargs: mock_predictor,
+    )
+    mock_visualize = MagicMock()
+    monkeypatch.setattr(
+        "invoice_ai.cli.visualize_prediction",
+        mock_visualize,
+    )
+
+    exit_code = main(
+        [
+            "predict",
+            "--model",
+            str(model_dir),
+            "--image",
+            str(image_path),
+            "--output-json",
+            str(output_json),
+            "--visualize",
+            str(visualize_path),
+        ]
+    )
+
+    assert exit_code == 0
+    captured = capsys.readouterr()
+    stdout_json = json.loads(captured.out)
+    assert stdout_json["entities"]["company"] == "TEST STORE"
+
+    assert output_json.is_file()
+    saved_json = json.loads(output_json.read_text(encoding="utf-8"))
+    assert saved_json == stdout_json
+
+    mock_visualize.assert_called_once_with(
+        image_path,
+        mock_result,
+        save_path=visualize_path,
+    )
