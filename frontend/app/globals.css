@@ -45,6 +45,22 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+@keyframes scan-sweep {
+  0% {
+    top: 0%;
+  }
+  50% {
+    top: calc(100% - 2px);
+  }
+  100% {
+    top: 0%;
+  }
+}
+
+.animate-scan-sweep {
+  animation: scan-sweep 2.2s ease-in-out infinite;
+}
+
 :root {
   color-scheme: light;
   --background: oklch(1 0 0);

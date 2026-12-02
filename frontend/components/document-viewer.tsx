@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react'
-import { Upload } from 'lucide-react'
+import { Loader2, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -143,8 +143,20 @@ export function DocumentViewer({
           <img
             src={previewUrl}
             alt="Uploaded invoice with extracted fields outlined"
-            className="block h-auto max-h-[70vh] w-auto max-w-full"
+            className={cn(
+              'block h-auto max-h-[70vh] w-auto max-w-full transition-opacity duration-200',
+              isRunning && 'opacity-75',
+            )}
           />
+          {isRunning && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden bg-background/15">
+              <div className="animate-scan-sweep absolute inset-x-0 h-0.5 bg-sky-500 shadow-[0_0_12px_2px_rgba(14,165,233,0.75)]" />
+              <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border bg-background/90 px-2.5 py-1 text-xs font-medium shadow-sm backdrop-blur-xs">
+                <Loader2 className="size-3.5 animate-spin text-sky-500" />
+                Scanning...
+              </div>
+            </div>
+          )}
           <svg
             viewBox="0 0 1 1"
             preserveAspectRatio="none"

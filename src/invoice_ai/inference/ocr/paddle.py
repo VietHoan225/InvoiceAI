@@ -45,7 +45,12 @@ class PaddleOcrEngine:
         else:
             self._ocr = self._create_paddle_ocr(use_gpu=self.use_gpu)
 
-    def _create_paddle_ocr(self, *, use_gpu: bool | None = None) -> Any:
+    def _create_paddle_ocr(
+        self,
+        *,
+        use_gpu: bool | None = None,
+        enable_mkldnn: bool | None = None,
+    ) -> Any:
         try:
             from paddleocr import PaddleOCR
         except ImportError as error:
@@ -61,6 +66,8 @@ class PaddleOcrEngine:
             init_kwargs["use_angle_cls"] = True
         if use_gpu is not None:
             init_kwargs["use_gpu"] = use_gpu
+        if enable_mkldnn is not None:
+            init_kwargs["enable_mkldnn"] = enable_mkldnn
 
         try:
             return PaddleOCR(**init_kwargs, show_log=False)
@@ -88,9 +95,43 @@ class PaddleOcrEngine:
                     self._ocr = self._create_paddle_ocr(use_gpu=False)
                     raw_output = self._ocr.ocr(img_array, cls=self.use_angle_cls)
                 except Exception as cpu_error:
+                    if any(
+                        token in str(cpu_error).lower()
+                        for token in ("primitive", "mkldnn", "onednn")
+                    ):
+                        LOGGER.warning(
+                            "PaddleOCR CPU hit oneDNN error (%s); retrying without MKLDNN.",
+                            cpu_error,
+                        )
+                        try:
+                            self._ocr = self._create_paddle_ocr(
+                                use_gpu=False,
+                                enable_mkldnn=False,
+                            )
+                            raw_output = self._ocr.ocr(img_array, cls=self.use_angle_cls)
+                        except Exception as no_mkldnn_error:
+                            raise OcrEngineError(
+                                f"PaddleOCR extraction failed: {error} "
+                                f"(CPU fallback failed: {no_mkldnn_error})."
+                            ) from no_mkldnn_error
+                    else:
+                        raise OcrEngineError(
+                            f"PaddleOCR extraction failed: {error} "
+                            f"(CPU fallback failed: {cpu_error})."
+                        ) from cpu_error
+            elif any(token in err_str for token in ("primitive", "mkldnn", "onednn")):
+                LOGGER.warning(
+                    "PaddleOCR hit oneDNN error (%s); retrying on CPU with MKLDNN disabled.",
+                    error,
+                )
+                try:
+                    self._ocr = self._create_paddle_ocr(use_gpu=False, enable_mkldnn=False)
+                    raw_output = self._ocr.ocr(img_array, cls=self.use_angle_cls)
+                except Exception as no_mkldnn_error:
                     raise OcrEngineError(
-                        f"PaddleOCR extraction failed: {error} (CPU fallback failed: {cpu_error})."
-                    ) from cpu_error
+                        f"PaddleOCR extraction failed: {error} "
+                        f"(MKLDNN-disabled fallback failed: {no_mkldnn_error})."
+                    ) from no_mkldnn_error
             else:
                 raise OcrEngineError(f"PaddleOCR extraction failed: {error}.") from error
 

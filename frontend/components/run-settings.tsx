@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DEVICES,
@@ -101,7 +102,8 @@ export function RunSettings({
 
         <div className="ml-auto flex gap-2">
           <Button onClick={onRun} disabled={!hasSource || isRunning}>
-            {isRunning ? 'Extracting...' : 'Run extraction'}
+            {isRunning && <Loader2 aria-hidden="true" className="mr-1.5 size-3.5 animate-spin" />}
+            {isRunning ? 'Scanning...' : 'Run extraction'}
           </Button>
           <Button variant="outline" onClick={onClear} disabled={!hasSource && !hasResult}>
             Clear

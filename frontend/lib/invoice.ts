@@ -77,11 +77,6 @@ export const SAMPLE_INVOICES: SampleInvoice[] = [
     fileName: 'sroie_receipt_2.jpg',
     src: '/samples/sroie_receipt_2.jpg',
   },
-  {
-    label: 'Vietnam invoice',
-    fileName: 'vietnam_invoice.jpg',
-    src: '/samples/vietnam_invoice.jpg',
-  },
 ]
 
 export const ACCEPTED_IMAGE_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp']
