@@ -27,6 +27,7 @@ from invoice_ai.inference.pipeline import (
     InvoicePredictor,
     load_predictor,
 )
+from invoice_ai.inference.postprocess import postprocess_entities
 from invoice_ai.inference.server import (
     create_server,
     serialize_inference_result,
@@ -52,6 +53,7 @@ __all__ = [
     "encode_unannotated_image",
     "get_ocr_engine",
     "load_predictor",
+    "postprocess_entities",
     "serialize_inference_result",
     "serve",
     "sort_ocr_result",

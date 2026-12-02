@@ -44,6 +44,7 @@ src/invoice_ai/inference/
 │   └── factory.py        # get_ocr_engine(name)
 ├── encoding.py           # Unannotated image preprocessing + sliding overflow windows
 ├── pipeline.py           # InvoicePredictor: end-to-end pipeline coordinator
+├── server.py             # Lightweight HTTP inference API server (GET /health, POST /extract)
 └── visualization.py      # Color-coded bounding box visualization
 ```
 
@@ -176,4 +177,14 @@ annotated_img = visualize_prediction(
     save_path="output_annotated.jpg",
 )
 ```
+
+## HTTP Inference Server & Web Frontend
+
+Start the built-in Python HTTP server to serve `POST /extract` and `GET /health` for the Next.js frontend in `frontend/`:
+
+```bash
+invoice-ai serve --host 127.0.0.1 --port 8000 --model artifacts/exported/baseline-t4
+```
+
+Or launch both backend and frontend together using `./scripts/dev.sh`.
 

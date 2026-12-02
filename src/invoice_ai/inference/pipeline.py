@@ -26,6 +26,7 @@ from invoice_ai.inference.encoding import (
 from invoice_ai.inference.errors import InferenceError, InferenceValidationError
 from invoice_ai.inference.ocr.base import Box, OcrEngine, OcrResult
 from invoice_ai.inference.ocr.factory import get_ocr_engine
+from invoice_ai.inference.postprocess import postprocess_entities
 from invoice_ai.modeling.processor import ModelInputWindow
 
 LOGGER = logging.getLogger(__name__)
@@ -143,7 +144,7 @@ class InvoicePredictor:
                 confidence[field] = None
 
         return InferenceResult(
-            entities=entities,
+            entities=postprocess_entities(entities),
             confidence=confidence,
             spans=spans,
             ocr_word_count=len(ocr_result.words),

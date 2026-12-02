@@ -32,7 +32,9 @@ The pinned source revisions and full baseline values live in
 ```text
 configs/             Versioned project and experiment configuration
 docs/                Architecture and development documentation
+frontend/            Next.js web workbench for interactive invoice extraction
 requirements/        Environment installation entry points
+scripts/             Development helper scripts (one-command BE + FE launcher)
 src/invoice_ai/      Importable application and data-acquisition package
 tests/               CPU-only unit and integration tests
 ```
@@ -79,9 +81,28 @@ invoice-ai train --config configs/baseline_t4.yaml --dry-run
 invoice-ai train --config configs/debug_cpu.yaml --dry-run
 invoice-ai export --help
 invoice-ai predict --help
+invoice-ai serve --help
 python -m invoice_ai --help
 python -m pytest
 python -m ruff check .
+```
+
+### Web Frontend + Inference Server
+
+Start both the Python inference server (`invoice-ai serve`) and the Next.js frontend (`frontend/`) with a single command:
+
+```bash
+./scripts/dev.sh
+```
+
+Or run them separately:
+
+```bash
+# Terminal 1: Python inference API (requires torch + OCR engine, e.g. conda env `invoiceai`)
+conda run --no-capture-output -n invoiceai python -m invoice_ai.cli serve --host 127.0.0.1 --port 8000 --model artifacts/exported/baseline-t4
+
+# Terminal 2: Next.js web UI (falls back to demo mode automatically if backend is offline)
+cd frontend && npm run dev
 ```
 
 Remove `--dry-run` to download the pinned dataset revision, validate every
