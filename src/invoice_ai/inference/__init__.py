@@ -27,6 +27,11 @@ from invoice_ai.inference.pipeline import (
     InvoicePredictor,
     load_predictor,
 )
+from invoice_ai.inference.server import (
+    create_server,
+    serialize_inference_result,
+    serve,
+)
 from invoice_ai.inference.visualization import FIELD_COLORS, visualize_prediction
 
 __all__ = [
@@ -43,9 +48,12 @@ __all__ = [
     "OcrEngineError",
     "PaddleOcrEngine",
     "TesseractOcrEngine",
+    "create_server",
     "encode_unannotated_image",
     "get_ocr_engine",
     "load_predictor",
+    "serialize_inference_result",
+    "serve",
     "sort_ocr_result",
     "sort_reading_order",
     "visualize_prediction",

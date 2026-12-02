@@ -28,7 +28,12 @@ from invoice_ai.data.ocr_files import (
 )
 from invoice_ai.evaluation import EvaluationError, run_evaluation
 from invoice_ai.export import ExportError, export_checkpoint
-from invoice_ai.inference import InferenceError, load_predictor, visualize_prediction
+from invoice_ai.inference import (
+    InferenceError,
+    load_predictor,
+    serve,
+    visualize_prediction,
+)
 from invoice_ai.training import TrainingPipelineError, build_training_plan, run_training
 
 
@@ -216,6 +221,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="Target execution device (e.g. 'cpu', 'cuda').",
     )
     predict_parser.set_defaults(handler=_handle_predict)
+    serve_parser = commands.add_parser(
+        "serve",
+        help="Start the HTTP inference API server for the web frontend.",
+        description="Start the HTTP inference API server for the web frontend.",
+    )
+    serve_parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Host interface to bind (default: 127.0.0.1).",
+    )
+    serve_parser.add_argument(
+        "--port",
+        type=int,
+        default=8000,
+        help="Port to listen on (default: 8000).",
+    )
+    serve_parser.add_argument(
+        "--model",
+        type=Path,
+        default=Path("artifacts/exported/baseline-t4"),
+        help="Path to exported model directory (default: artifacts/exported/baseline-t4).",
+    )
+    serve_parser.set_defaults(handler=_handle_serve)
     return parser
 
 
@@ -347,3 +375,16 @@ def _handle_predict(arguments: argparse.Namespace) -> int:
 
     print(json.dumps(result_dict, indent=2, sort_keys=True))
     return 0
+
+
+def _handle_serve(arguments: argparse.Namespace) -> int:
+    serve(host=arguments.host, port=arguments.port, model_dir=arguments.model)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
